@@ -1,75 +1,77 @@
 # SwipDesktop
 
-繁體中文 | [English](README.en.md)
+English | [繁體中文](README.zh-TW.md)
 
-在 SwipTerm 裡使用的 Linux 桌面。SwipDesktop 在 SwipTerm 的 Linux 環境裡啟動 XFCE，再用 SwipTerm 內建的網頁顯示出來。手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
+A Linux desktop for use inside SwipTerm. SwipDesktop starts XFCE in SwipTerm's Linux environment and shows it in SwipTerm's built-in web view. Your finger works as a touchpad, and a row of keys below the desktop has Esc, Ctrl, the arrows and so on.
 
-會做這個，是因為在 iPhone 上切到另一個 RDP App 時，SwipTerm 常被系統終止，桌面也跟著消失。放在 SwipTerm 自己的網頁裡，就不用切換 App。
+It exists because switching from SwipTerm to a separate RDP app on an iPhone often gets SwipTerm killed, and the desktop goes with it. Keeping the desktop in SwipTerm's own web view means you never have to switch apps.
 
-## 安裝
+The interface is in Traditional Chinese.
 
-在 SwipTerm 的終端機裡執行。容器要是 Debian 或 Kali，並且有 systemd 和 sudo。目前只在 Kali 上測過。
+## Install
+
+Run this in the SwipTerm terminal. The container needs to be Debian or Kali, with systemd and sudo. Only Kali has been tested.
 
     gh repo clone powenn/SwipDesktop
     cd SwipDesktop
     ./install.sh
 
-`install.sh` 會裝好需要的套件，並把 `swipdesktop` 連到 `~/.local/bin`。它不會移除現有套件，也不會改掉已經存在的 `~/.xsession`。專案目錄搬家後要重跑一次。
+`install.sh` installs the packages it needs and links `swipdesktop` into `~/.local/bin`. It does not remove packages or change an existing `~/.xsession`. If you move the project folder, run it again.
 
-更新：
+To update:
 
     git pull
     swipdesktop restart
 
-`restart` 會關掉桌面上開著的程式，先存檔。
+`restart` closes the programs open on the desktop, so save your work first.
 
-## 使用
+## Use
 
-    swipdesktop start        啟動並打開網頁
-    swipdesktop open         重新打開網頁
-    swipdesktop stop         關閉桌面
-    swipdesktop share        讓同一個網路的電腦連進來
-    swipdesktop share off    停止分享
-    swipdesktop log          看紀錄
-    swipdesktop reset        還原桌面設定
+    swipdesktop start        start the desktop and open the page
+    swipdesktop open         open the page again
+    swipdesktop stop         shut the desktop down
+    swipdesktop share        let a computer on the same network connect
+    swipdesktop share off    stop sharing
+    swipdesktop log          show the log
+    swipdesktop reset        restore the desktop settings
 
-`start` 和 `open` 會用 `swipterm` 指令轉發連接埠並打開網頁，所以要在 SwipTerm 裡執行。
+`start` and `open` use the `swipterm` command to forward the port and open the page, so run them inside SwipTerm.
 
-剛啟動時畫面會黑一陣子。在沒有 JIT 的 iPhone 上，XFCE 大約要 20 秒才會出現。
+The screen stays black for a while after starting. On an iPhone without JIT, XFCE takes about 20 seconds to appear.
 
-## 手勢
+## Gestures
 
-| 動作 | 效果 |
+| Gesture | Effect |
 |---|---|
-| 一指滑動 | 移動游標 |
-| 點一下 | 左鍵 |
-| 兩指點一下 | 右鍵 |
-| 兩指滑動 | 捲動 |
-| 兩指開合 | 縮放，可以同時拖著畫面走 |
-| 長按後滑動 | 拖曳 |
+| Slide one finger | Move the pointer |
+| Tap | Left click |
+| Tap with two fingers | Right click |
+| Slide two fingers | Scroll |
+| Pinch | Zoom; you can drag the view at the same time |
+| Hold, then slide | Drag |
 
-不習慣觸控板的話，可以在「☰ → 設定」改成「直接點」，手指點哪裡就按哪裡。
+If you would rather tap things directly, open ☰ → 設定 (Settings) and choose 直接點 (direct).
 
-## 安全
+## Security
 
-- 桌面只聽本機，密碼每次啟動都會換。
-- `share` 會在 6443 埠開 HTTPS，用的是自簽憑證，所以瀏覽器會跳警告。拿到連結的人就能操作桌面，用完請關掉。
-- 沒開 `share` 時走的是一般 HTTP，只適合本機。
+- The desktop only listens on the local machine, and the password changes every time it starts.
+- `share` opens HTTPS on port 6443 with a self-signed certificate, so browsers show a warning. Anyone with the link can control the desktop. Turn it off when you are done.
+- Without `share`, the page uses plain HTTP and is meant for the local machine only.
 
-## 已知限制
+## Limits
 
-- 沒有聲音。
-- 桌面和手機的剪貼簿要從選單手動交換。
-- 同時間只適合一個裝置使用，因為桌面大小會跟著最後連上的螢幕改變。
-- iPhone 鎖定或切走 App 太久，桌面還是會中斷。
+- No sound.
+- The phone and desktop clipboards are exchanged by hand from the menu.
+- Use it from one device at a time. The desktop is resized to fit the last screen that connected.
+- If the iPhone is locked or SwipTerm stays in the background too long, the desktop still stops.
 
-## 目錄
+## Layout
 
-    install.sh        安裝
-    bin/swipdesktop   啟動、停止、分享
-    web/              操作頁面；vendor/novnc 是 noVNC 1.6.0
-    lib/              桌面啟動腳本，由 systemd 執行
-    config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
-    tests/            用無頭 Firefox 跑的測試
+    install.sh        installer
+    bin/swipdesktop   start, stop, share
+    web/              the page; vendor/novnc is noVNC 1.6.0
+    lib/              desktop startup script, run by systemd
+    config/           XFCE settings for this desktop, separate from your normal ones
+    tests/            tests that use headless Firefox
 
-`web/vendor/novnc` 來自 [noVNC](https://github.com/novnc/noVNC)，授權見同目錄的 `LICENSE`。
+`web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC). Its license is in the same folder.
