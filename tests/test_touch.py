@@ -81,6 +81,20 @@ with Browser() as b:
             b.menu('內容多一點')
         check('display size 50% fits twice the width', wait(lambda: abs(b.state()['fw'] - 2 * width) < 8, 6), b.state())
         b.menu('隱藏按鍵列')
+        old = b.state()
+        b.js("document.getElementById('unbar').click()")
+        time.sleep(1.2)
+        shown = b.state()
+        check('showing the keys leaves the desktop alone', all(old[k] == shown[k] for k in ('fw', 'fh', 'fit', 'px', 'py')), (old, shown))
+        for _ in range(6):
+            b.js(TOUCH, [[[200, 200], [200, 600]]], 12, 30, 16)
+        low = b.state()
+        bar = b.js("return document.getElementById('bar').getBoundingClientRect().top - document.getElementById('view').getBoundingClientRect().top")
+        check('the bottom edge can be reached above the keys', low['y'] == low['fh'] - 1 and low['py'] + low['y'] * low['fit'] <= bar, (low, bar))
+        b.bar('⌄')
+        time.sleep(.3)
+        hidden = b.state()
+        check('hiding them does not resize it', (hidden['fw'], hidden['fh'], hidden['fit']) == (old['fw'], old['fh'], old['fit']), hidden)
         spot = "const r = document.getElementById('unbar').getBoundingClientRect(); return [r.left, r.top, r.width]"
         x, y, size = b.js(spot)
         b.js("""const d = document.getElementById('unbar'), [x, y] = arguments;

@@ -1,6 +1,6 @@
 // The key bar below the desktop. It slides sideways, so keys fire on release.
 import { $, clamp, el, set, D, S } from './state.js';
-import { zoomAt, fitWindow } from './view.js';
+import { zoomAt, layout } from './view.js';
 import { click, RIGHT } from './pointer.js';
 import { K, mods, paintMods, press, type, toggleKeyboard } from './keyboard.js';
 import { toast } from './messages.js';
@@ -88,7 +88,7 @@ for (const type of ['mousedown', 'contextmenu']) dot.addEventListener(type, e =>
 export function showBar(on) {
   set('bar', on);
   $('app').classList.toggle('nobar', !on);
-  fitWindow();
+  layout();
 }
 
 // Builds the bar in the current language; called again when the language changes.
@@ -98,6 +98,7 @@ export function buildBar() {
   dot.setAttribute('aria-label', t('showBar'));
   placeDot();
   $('app').classList.toggle('nobar', !S.bar);
+  add('⌄', () => showBar(false), { name: t('hideBar') });
   add('⌨', toggleKeyboard, { id: 'kb', name: t('keyboard') });
   add('☰', openMenu, { name: t('menu') });
   addKey('Esc', 'Escape');

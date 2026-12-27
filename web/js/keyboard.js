@@ -1,5 +1,6 @@
 // Typing: the phone keyboard, hardware keyboards and sticky modifier keys.
 import { $, D } from './state.js';
+import { claimSize } from './view.js';
 
 const txt = $('txt');
 
@@ -33,6 +34,7 @@ export function modsUp() {
 
 export function key(sym) {
   if (!D.live) return;
+  claimSize();
   modsDown();
   D.rfb.sendKey(sym, null);
   modsUp();

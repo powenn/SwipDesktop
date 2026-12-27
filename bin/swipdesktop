@@ -49,6 +49,10 @@ share)  # let other devices on the same network in, over HTTPS, until "share off
   systemctl is-active -q $UNIT-share || sudo systemd-run -q --collect --unit=$UNIT-share \
     --uid="$(id -u)" --gid="$(id -g)" -p BindsTo=$UNIT.service -p After=$UNIT.service \
     websockify --ssl-only --cert "$C/cert.pem" --key "$C/key.pem" --web /run/SwipDesktop/www 0.0.0.0:$SHARE 127.0.0.1:$VNC || exit 1
+  # it takes a few seconds to listen; do not hand out a link that fails
+  ok=; for _ in $(seq 80); do
+    curl -sk -o /dev/null "https://127.0.0.1:$SHARE/$(cat "$C/address")/" && { ok=1; break; }; sleep .25; done
+  [ "$ok" ] || { "$0" share off >/dev/null; echo "Sharing did not start. See: sudo journalctl -u $UNIT-share"; exit 1; }
   swipterm port forward $SHARE >/dev/null 2>&1
   echo "On the other device open (replace PHONE-IP with the phone's Wi-Fi address):"
   echo "  https://PHONE-IP:$SHARE/$(cat "$C/address")/#password=$(cat "$C/secret")"

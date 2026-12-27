@@ -12,29 +12,42 @@ export function wantSize() {
   tries = 0;
   timer = setTimeout(applySize, 300);
 }
+// The key bar floats over the desktop. Only while typing does the desktop end above it,
+// so that the last lines of a terminal stay visible.
+const covered = () => $('bar').offsetHeight;   // 0 when hidden
+const room = () => view.clientHeight - (D.keyboard ? covered() : 0);
+
+const wanted = () => [view.clientWidth, room()].map(n => Math.round(n * density() / 2) * 2);
+// With several devices connected, the desktop follows the one being used.
+export function claimSize() {
+  const [w, h] = wanted();
+  if (D.live && (w !== D.w || h !== D.h)) wantSize();
+}
 function applySize() {
   if (!D.live) return;
   if (!D.rfb._supportsSetDesktopSize) {
     if (++tries < 20) timer = setTimeout(applySize, 250);
     return;
   }
-  const w = Math.round(view.clientWidth * density() / 2) * 2;
-  const h = Math.round(view.clientHeight * density() / 2) * 2;
+  const [w, h] = wanted();
   if (w < 200 || h < 160 || (w === D.w && h === D.h)) return;
   RFB.messages.setDesktopSize(D.rfb._sock, w, h, D.rfb._screenID, D.rfb._screenFlags);
 }
 
 export function layout(follow = S.mode === 'pad') {
-  const vw = view.clientWidth, vh = view.clientHeight;
-  D.fit = Math.min(vw / D.w, vh / D.h);
+  const vw = view.clientWidth, vh = view.clientHeight, bottom = vh - covered();
+  D.fit = Math.min(vw / D.w, room() / D.h);
   if (D.keyboard && D.w * D.fit < vw * .9) D.fit = vw / D.w;   // until the resize arrives
-  const s = scale(), w = D.w * s, h = D.h * s, mx = vw * .2, my = vh * .2;
+  const s = scale(), w = D.w * s, h = D.h * s;
   if (follow) {
+    // Zoomed in, keep the pointer well inside the view; otherwise only clear of the bar.
+    const mx = D.zoom > 1 ? vw * .2 : 0, my = D.zoom > 1 ? vh * .2 : 16;
     D.px = clamp(D.px, mx - D.x * s, vw - mx - D.x * s);
-    D.py = clamp(D.py, my - D.y * s, vh - my - D.y * s);
+    D.py = clamp(D.py, my - D.y * s, bottom - my - D.y * s);
   }
-  D.px = w <= vw + 1 ? (vw - w) / 2 : clamp(D.px, vw - w, 0);
-  D.py = h <= vh + 1 ? (vh - h) / 2 : clamp(D.py, vh - h, 0);
+  const left = Math.max(0, (vw - w) / 2), top = Math.max(0, (room() - h) / 2);
+  D.px = clamp(D.px, Math.min(left, vw - w), left);
+  D.py = clamp(D.py, Math.min(top, bottom - h), top);   // the end of the desktop can move above the bar
   stage.style.transform = `translate(${D.px}px,${D.py}px) scale(${s})`;
   cur.style.transform = `translate(${D.px + D.x * s}px,${D.py + D.y * s}px)`;
 }
@@ -48,7 +61,7 @@ export function pan(dx, dy) {
   if (S.mode !== 'pad') return;
   const s = scale();
   const x = clamp(D.x, (vw * .2 - D.px) / s, (vw * .8 - D.px) / s);
-  const y = clamp(D.y, (vh * .2 - D.py) / s, (vh * .8 - D.py) / s);
+  const y = clamp(D.y, (vh * .2 - D.py) / s, (vh - covered() - vh * .2 - D.py) / s);
   if (x === D.x && y === D.y) return;
   D.x = clamp(x, 0, D.w - 1);
   D.y = clamp(y, 0, D.h - 1);

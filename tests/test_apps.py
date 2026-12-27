@@ -58,6 +58,12 @@ def clipboard(b):
     owner.kill()
 
 def network(b):
+    # another device changes the size; using this one takes it back
+    size = b.state()['fw'], b.state()['fh']
+    subprocess.run(['xrandr', '--output', 'VNC-0', '--mode', '1024x768'], env=X_ENV, capture_output=True)
+    check('another device can change the size', wait(lambda: b.state()['fw'] == 1024, 5), b.state())
+    b.type('a')
+    check('using this device takes it back', wait(lambda: (b.state()['fw'], b.state()['fh']) == size, 6), (size, b.state()))
     b.resize(900, 450)
     s = b.state()
     check('landscape fills the screen', s['fw'] > s['fh'], s)
@@ -65,9 +71,10 @@ def network(b):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.connect(('192.0.2.1', 9))   # sends nothing; only picks our own address
         address = probe.getsockname()[0]
-    time.sleep(1.5)
-    check('HTTPS from another address', bool(link) and b.load(link.replace('PHONE-IP', address)))
-    subprocess.run([COMMAND, 'share', 'off'], capture_output=True)
+    try:
+        check('HTTPS from another address', bool(link) and b.load(link.replace('PHONE-IP', address)))
+    finally:   # never leave the desktop open to the network
+        subprocess.run([COMMAND, 'share', 'off'], capture_output=True)
     try:
         socket.create_connection((address, 6443), 2).close()
         check('port closed after share off', False)

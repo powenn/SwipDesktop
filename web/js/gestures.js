@@ -1,6 +1,6 @@
 // Turns fingers on the pad into pointer actions.
 import { $, D, S } from './state.js';
-import { pan, zoomAt } from './view.js';
+import { claimSize, pan, zoomAt } from './view.js';
 import { LEFT, RIGHT, moveBy, place, button, click, drag, releaseAll, startScroll, scrollBy, coast, stopCoasting } from './pointer.js';
 
 const pad = $('pad');
@@ -26,6 +26,7 @@ export function cancelGesture() {
 function mouse(e) {
   pad.style.cursor = 'none';
   place(e.clientX, e.clientY);
+  if (e.type === 'pointerdown') claimSize();
   const bit = [1, 2, 4][e.button];
   if (e.type !== 'pointermove' && bit) button(bit, e.type === 'pointerdown');
 }
@@ -49,6 +50,7 @@ pad.addEventListener('pointerdown', e => {
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
 
   if (fingers.size === 1) {
+    claimSize();
     const near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < (S.mode === 'pad' ? 120 : 28);
     g = { t: e.timeStamp, x: e.clientX, y: e.clientY, fingers: 1, moved: false, mode: '',
           again: near && e.timeStamp - lastTap.t < DOUBLE, vx: 0, vy: 0 };
