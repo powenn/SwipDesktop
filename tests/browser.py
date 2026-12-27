@@ -6,6 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # tests/run.sh sets these to use a desktop of its own; without them it is the running one
 CONF = os.environ.get('TEST_CONF') or os.path.expanduser('~/.config/SwipDesktop')
 SCREEN, VNC, PORT = (os.environ.get(n, d) for n, d in (('TEST_SCREEN', '11'), ('TEST_VNC', '5911'), ('TEST_PORT', '6080')))
+MARIONETTE = int(os.environ.get('TEST_MARIONETTE', 2828))
 COMMAND = os.path.join(ROOT, 'bin', 'swipdesktop')
 X_ENV = {k: v for k, v in os.environ.items() if k != 'WAYLAND_DISPLAY'}
 X_ENV.update(DISPLAY=':' + SCREEN, XAUTHORITY=CONF + '/Xauthority', GDK_BACKEND='x11')
@@ -50,6 +51,8 @@ class Browser:
         if not sources.built():
             sys.exit('web/app.js is older than web/js. Run tools/build.sh first.')
         self.profile = tempfile.mkdtemp(prefix='SwipDesktop-test-')
+        with open(self.profile + '/user.js', 'w') as f:
+            f.write(f'user_pref("marionette.port", {MARIONETTE});\n')
         self.process = subprocess.Popen(
             ['firefox-esr', '--headless', '--marionette', '--no-remote', '--profile', self.profile],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -74,7 +77,7 @@ class Browser:
 
     def _connect(self):
         try:
-            self.socket = socket.create_connection(('127.0.0.1', 2828), 2)
+            self.socket = socket.create_connection(('127.0.0.1', MARIONETTE), 2)
         except OSError:
             return False
         self.socket.settimeout(60)

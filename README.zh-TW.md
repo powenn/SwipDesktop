@@ -18,7 +18,7 @@
 
 目前用 Kali 測試，其他發行版還沒試過，要自行安裝對應的套件和主題。需要哪些東西寫在 [docs/desktop.zh-TW.md](docs/desktop.zh-TW.md)。
 
-    gh repo clone powenn/SwipDesktop
+    git clone https://github.com/powenn/SwipDesktop
     cd SwipDesktop
     ./install.sh
 
@@ -37,6 +37,7 @@
     swipdesktop open         重新打開網頁
     swipdesktop stop         關閉桌面
     swipdesktop share        讓同一個網路的電腦連進來
+    swipdesktop share 60     同上，60 分鐘後自動停止
     swipdesktop share off    停止分享
     swipdesktop log          看紀錄
     swipdesktop reset        還原桌面設定
@@ -83,7 +84,7 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
 ## 安全
 
 - 桌面只聽本機，密碼每次啟動都會換。
-- `share` 會在 6443 埠開 HTTPS，用的是自簽憑證，所以瀏覽器會跳警告。拿到連結的人就能操作桌面，用完請關掉。
+- `share` 會在 6443 埠開 HTTPS，用的是自簽憑證，所以瀏覽器會跳警告。拿到連結的人就能操作桌面，用完請關掉，或設定一小時後自動停止。網頁的「☰ → 分享」也能開關，還有 QR code 和連線中的裝置清單。
 - 沒開 `share` 時走的是一般 HTTP，只適合本機。
 
 ## 已知限制

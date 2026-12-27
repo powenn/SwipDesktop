@@ -14,7 +14,7 @@ for _ in $(seq 100); do [ -S "/tmp/.X11-unix/X$display" ] && break; sleep .1; do
 # A new address for every start, so a browser never mixes cached files from an older version.
 www=$XDG_RUNTIME_DIR/www
 mkdir -p "$www" && ln -sfn "$root/web" "$www/$(cat "$conf/address")"
-"$root/lib/server.py" "$www" "$conf" "127.0.0.1:$port" "$vnc" &
+DISPLAY=:$display "$root/lib/server.py" "$www" "$conf" "127.0.0.1:$port" "$vnc" &
 # "Send To > Phone" in the file manager
 export XDG_DATA_DIRS="$root/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export DISPLAY=:$display

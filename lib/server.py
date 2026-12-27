@@ -1,14 +1,20 @@
 #!/usr/bin/python3 -I
 """The web server: the page, the VNC connection, saved settings and file transfer.
 Usage: server.py <web dir> <config dir> <listen host:port> <VNC port> [cert key]"""
-import fcntl, hmac, json, multiprocessing, os, shutil, sys, tempfile, urllib.parse
+import fcntl, hmac, json, multiprocessing, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 from websockify.websocketproxy import ProxyRequestHandler, WebSocketProxy
 
 SETTINGS_LIMIT = 64 * 1024
+COMMAND = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'bin', 'swipdesktop')
+
+def run(*command, text=None, timeout=10):
+    return subprocess.run(command, input=text, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                          timeout=timeout, env={**os.environ, 'LC_ALL': 'C.UTF-8'})
 
 
 class Handler(ProxyRequestHandler):
-    conf = files = ''
+    conf = files = runtime = ''   # runtime is /run/<name of the systemd unit>
+    shared = False                # this server is the one for other devices
 
     # Everything under /api/ needs the desktop's password. Other web pages cannot send
     # this header, because browsers ask first and the answer here is no.
@@ -44,7 +50,93 @@ class Handler(ProxyRequestHandler):
             return self.refuse(403)
         if self.path == '/api/settings':
             return self.reply(200, self.load())
-        self.refuse(404)
+        self.answer({'/api/windows': self.windows, '/api/share': self.sharing})
+
+    def do_POST(self):
+        if not self.allowed():
+            return self.refuse(403)
+        size = self.length()
+        if not 0 <= size <= 4096:
+            return self.refuse(413)
+        try:
+            body = json.loads(self.rfile.read(size))
+            assert isinstance(body, dict)
+        except (ValueError, AssertionError):
+            return self.reply(400, {})
+        self.answer({'/api/windows': self.use_window, '/api/share': self.share, '/api/qr': self.qr}, body)
+
+    def answer(self, actions, *args):
+        action = actions.get(self.path)
+        if not action or self.shared and self.path != '/api/windows':
+            return self.refuse(404)
+        try:
+            self.reply(200, action(*args))
+        except (KeyError, TypeError, ValueError):
+            self.reply(400, {})
+        except (OSError, subprocess.SubprocessError) as e:
+            self.log_message('%s: %s', self.path, type(e).__name__)
+            self.reply(500, {})
+
+    # Open windows, through wmctrl
+    def windows(self):
+        done = run('wmctrl', '-lx')
+        done.check_returncode()
+        found = re.findall(r'^(0x[0-9a-f]+) +-?\d+ +(\S+) +\S+ ?(.*)$', done.stdout, re.M)
+        return [{'id': i, 'app': app.split('.')[-1], 'title': title} for i, app, title in found
+                if app.split('.')[0] not in ('xfce4-panel', 'xfdesktop')]
+
+    def use_window(self, body):
+        if not re.fullmatch('0x[0-9a-f]{1,8}', body['id']):
+            raise ValueError
+        run('wmctrl', '-i', {'show': '-a', 'close': '-c'}[body['do']], body['id']).check_returncode()
+        return {}
+
+    # Sharing is switched by the command, which also writes share.json
+    def sharing(self):
+        state = {'on': False, 'viewers': self.viewers()}
+        if run('systemctl', 'is-active', '-q', os.path.basename(self.runtime) + '-share').returncode == 0:
+            with open(self.runtime + '/share.json') as f:
+                state.update(json.load(f), on=True)
+        return state
+
+    def share(self, body):
+        minutes = int(body.get('minutes', 0))
+        if not 0 <= minutes <= 1440:
+            raise ValueError
+        run(COMMAND, 'share', *([str(minutes)] if minutes else []) if body['on'] else ['off'], timeout=60).check_returncode()
+        return {}
+
+    def qr(self, body):
+        done = run('qrencode', '-t', 'SVG', '-m', '3', '-o', '-', text=str(body['text'])[:500])
+        done.check_returncode()
+        return {'svg': done.stdout}
+
+    # Every connection runs in a process of its own and leaves a note while it lasts.
+    def new_websocket_client(self):
+        folder = self.runtime + '/viewers'
+        os.makedirs(folder, exist_ok=True)
+        note = f'{folder}/{os.getpid()}'
+        with open(note + '.new', 'w') as f:
+            json.dump({'agent': self.headers.get('User-Agent', '')[:300], 'shared': self.shared, 'since': int(time.time()),
+                       'host': re.sub(r':\d+$', '', self.headers.get('Host', ''))[:100]}, f)
+        os.replace(note + '.new', note)
+        try:
+            super().new_websocket_client()
+        finally:
+            os.unlink(note)
+
+    def viewers(self):
+        found, folder = [], self.runtime + '/viewers'
+        for pid in os.listdir(folder) if os.path.isdir(folder) else []:
+            try:
+                with open(f'/proc/{int(pid)}/cmdline') as f:
+                    if 'server.py' not in f.read():
+                        continue
+                with open(f'{folder}/{pid}') as f:
+                    found.append(json.load(f))
+            except (OSError, ValueError):   # gone in the meantime
+                continue
+        return sorted(found, key=lambda v: v['since'])
 
     def do_PUT(self):
         if not self.allowed():
@@ -123,6 +215,7 @@ class Handler(ProxyRequestHandler):
 
 def main():
     web, Handler.conf, listen, vnc, *tls = sys.argv[1:]
+    Handler.runtime, Handler.shared = os.path.dirname(web.rstrip('/')), bool(tls)
     Handler.files = os.path.expanduser('~/Downloads')
     host, port = listen.rsplit(':', 1)
     options = dict(cert=tls[0], key=tls[1], ssl_only=True) if tls else {}

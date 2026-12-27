@@ -7,6 +7,8 @@ import { reconnect } from './connection.js';
 import { setMoving, showBar, buildBar } from './bar.js';
 import { barEditor } from './bar-editor.js';
 import { pickFiles } from './upload.js';
+import { openWindows } from './windows.js';
+import { canShare, openShare } from './share.js';
 import { t } from './i18n.js';
 
 const shade = $('shade'), sheet = $('sheet');
@@ -33,7 +35,7 @@ const menu = () => [
     shortcut(t('terminal'), 'Super', '1'), shortcut(t('files'), 'Super', '2'),
     shortcut('Firefox', 'Super', '3'), shortcut(t('apps'), 'Super', '4')),
   title(t('windows')), grid(
-    shortcut(t('next'), 'Alt', 'Tab'), shortcut(t('maximize'), 'Alt', 'F10'),
+    btn(t('next'), openWindows), shortcut(t('maximize'), 'Alt', 'F10'),
     shortcut(t('desktop'), 'Ctrl', 'Alt', 'd'), shortcut(t('close'), 'Alt', 'F4')),
   title(`${t('view')} ${S.size}%`), grid(
     btn(t('showMore'), () => { resize(S.size - 10); openMenu(); }),
@@ -49,7 +51,7 @@ const menu = () => [
   title(t('tools')), grid(
     btn(t('clipboard'), () => open(clipboard)), btn(t('sendFiles'), () => { close(); pickFiles(); }),
     btn(t('editKeys'), () => open(barEditor)), btn(t('settings'), () => open(settings)),
-    btn(t('gestures'), openHelp), btn(t('reconnect'), () => { close(); reconnect(); })),
+    btn(t('gestures'), openHelp), ...canShare ? [btn(t('share'), openShare)] : [], btn(t('reconnect'), () => { close(); reconnect(); })),
 ];
 // iPhones usually refuse this; tablets and computers allow it.
 const page = document.documentElement;
@@ -66,7 +68,7 @@ function resize(percent) {
 }
 export const openMenu = () => open(menu);
 
-async function copyToPhone(field) {
+export async function copyField(field) {
   try {
     await navigator.clipboard.writeText(field.value);
     return true;
@@ -90,7 +92,7 @@ function clipboard() {
       btn(t('typeIt'), () => { close(); type(field.value, true); })),
     row(
       btn(t('toPhone'), async () => {
-        const ok = await copyToPhone(field);
+        const ok = await copyField(field);
         toast(t(ok ? 'phoneOk' : 'phoneFail'));
         if (ok) close();
       }),

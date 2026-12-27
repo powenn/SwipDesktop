@@ -32,17 +32,23 @@ export const password = params.get('password') || '';
 const browserOnly = params.has('local');   // the tests leave the saved settings alone
 
 export const S = {
-  lang: 'auto', keys: null,   // the same on every device; keys: null means the usual ones
+  lang: 'auto', keys: null, host: '',   // the same on every device; keys: null means the usual ones
   mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, save: true, dot: [.97, .97],
 };
 
 // Settings are kept where SwipDesktop is installed (see lib/server.py), one set for touch screens
 // and one for computers. The browser's own copy is used until the answer arrives.
-const SHARED = ['lang', 'keys'];
+const SHARED = ['lang', 'keys', 'host'];
 const KIND = touch ? 'touch' : 'computer';
 try { Object.assign(S, JSON.parse(localStorage.SwipDesktop || '{}')); } catch {}
 
 const api = options => fetch('/api/settings', { ...options, headers: { 'X-Password': password } });
+// Asks the desktop's web server something; with a body it is told to do something.
+export async function call(name, body) {
+  const answer = await fetch('/api/' + name, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { 'X-Password': password } });
+  if (!answer.ok) throw new Error(answer.status);
+  return answer.json();
+}
 let unsaved = {}, timer = 0;
 export function set(key, value) {
   S[key] = value;

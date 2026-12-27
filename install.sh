@@ -7,7 +7,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 command -v apt-get >/dev/null && command -v systemd-run >/dev/null || { echo "This needs Debian or Kali with systemd."; exit 1; }
 
 packages="xfce4 xfce4-terminal dbus xauth curl openssl
-  tigervnc-standalone-server tigervnc-tools websockify devilspie2 fonts-noto-cjk"
+  tigervnc-standalone-server tigervnc-tools websockify devilspie2 wmctrl qrencode fonts-noto-cjk"
 sudo apt-get update -q
 if apt-cache show kali-themes-common >/dev/null 2>&1; then
   packages="$packages kali-themes-common fonts-cantarell fonts-firacode"

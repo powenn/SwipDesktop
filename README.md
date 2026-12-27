@@ -20,7 +20,7 @@ Run this in the SwipTerm terminal. The container needs systemd and sudo.
 
 SwipDesktop is tested on Kali. Other distributions have not been tried, and there you will have to install the matching packages and a theme yourself. [docs/desktop.md](docs/desktop.md) lists what is needed.
 
-    gh repo clone powenn/SwipDesktop
+    git clone https://github.com/powenn/SwipDesktop
     cd SwipDesktop
     ./install.sh
 
@@ -39,6 +39,7 @@ To update:
     swipdesktop open         open the page again
     swipdesktop stop         shut the desktop down
     swipdesktop share        let a computer on the same network connect
+    swipdesktop share 60     the same, but only for 60 minutes
     swipdesktop share off    stop sharing
     swipdesktop log          show the log
     swipdesktop reset        restore the desktop settings
@@ -81,7 +82,7 @@ After 10 seconds without touching the page, the picture is only updated once or 
 ## Security
 
 - The desktop only listens on the local machine, and the password changes every time it starts.
-- `share` opens HTTPS on port 6443 with a self-signed certificate, so browsers show a warning. Anyone with the link can control the desktop. Turn it off when you are done.
+- `share` opens HTTPS on port 6443 with a self-signed certificate, so browsers show a warning. Anyone with the link can control the desktop. Turn it off when you are done, or let it end by itself after an hour. "☰ → Share" does the same from the page, with a QR code and a list of connected devices.
 - Without `share`, the page uses plain HTTP and is meant for the local machine only.
 
 ## Limits

@@ -1,10 +1,14 @@
 #!/bin/bash
 # Kali desktop in a phone browser. See README.md.
 ROOT=$(dirname "$(dirname "$(readlink -f "$0")")")
-C=$HOME/.config/SwipDesktop; UNIT=SwipDesktop; PORT=6080; SHARE=6443; VNC=5911; DPY=11
+# tests/run.sh sets TEST_* to work on a desktop of its own
+C=${TEST_CONF:-$HOME/.config/SwipDesktop}; UNIT=${TEST_UNIT:-SwipDesktop}
+PORT=${TEST_PORT:-6080}; SHARE=${TEST_SHARE:-6443}; VNC=${TEST_VNC:-5911}; DPY=${TEST_SCREEN:-11}
 XF=$C/xdg/xfce4/xfconf/xfce-perchannel-xml
 export PATH="$PATH:/run/host-bin"
-usage="usage: swipdesktop start|open|stop|restart|share [off]|status|log|reset"
+usage="usage: swipdesktop start|open|stop|restart|share [minutes|off]|status|log|reset"
+
+forward() { [ -n "$TEST_CONF" ] || swipterm port "$@" >/dev/null 2>&1; }
 
 case $1 in
 start)
@@ -13,7 +17,7 @@ start)
   if ! systemctl is-active -q $UNIT; then
     # the desktop of tests/run.sh does not count
     for p in $(pgrep -u "$USER" -x xfce4-session); do
-      grep -qs "/$UNIT-test.service" "/proc/$p/cgroup" || { echo "An RDP desktop is already open. Log out of it first."; exit 1; }
+      grep -qs "/$UNIT-test[0-9]*.service" "/proc/$p/cgroup" || { echo "An RDP desktop is already open. Log out of it first."; exit 1; }
     done
     umask 077
     mkdir -p "$XF"
@@ -34,29 +38,41 @@ start)
       curl -s -o /dev/null "http://127.0.0.1:$PORT/$(cat "$C/address")/" && { ok=1; break; }; sleep .25; done
     [ -n "$ok" ] || { echo "The desktop did not start. Details: swipdesktop log"; exit 1; }
   fi
-  swipterm port forward $PORT >/dev/null 2>&1
+  forward forward $PORT
   [ -n "$NO_OPEN" ] || exec "$0" open ;;
 open)
   systemctl is-active -q $UNIT || { echo "Not running. Use: swipdesktop start"; exit 1; }
   swipterm open "http://localhost:$PORT/$(cat "$C/address")/#password=$(cat "$C/secret")" ;;
-share)  # let other devices on the same network in, over HTTPS, until "share off" or "stop"
+share)  # let other devices on the same network in, over HTTPS, until "share off", "stop" or the given minutes are over
   if [ "$2" = off ]; then
     sudo systemctl stop $UNIT-share 2>/dev/null
-    swipterm port unforward $SHARE >/dev/null 2>&1; echo "sharing is off"; exit
+    forward unforward $SHARE; echo "sharing is off"; exit
   fi
   systemctl is-active -q $UNIT || { echo "Not running. Use: swipdesktop start"; exit 1; }
+  [[ $2 =~ ^([1-9][0-9]{0,3})?$ ]] || { echo "$usage"; exit 1; }
   if [ ! -s "$C/cert.pem" ]; then
     (umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 825 \
       -subj "/CN=SwipDesktop" -keyout "$C/key.pem" -out "$C/cert.pem" 2>/dev/null) || exit 1
   fi
-  systemctl is-active -q $UNIT-share || sudo systemd-run -q --collect --unit=$UNIT-share \
-    --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" -p BindsTo=$UNIT.service -p After=$UNIT.service \
-    "$ROOT/lib/server.py" /run/SwipDesktop/www "$C" 0.0.0.0:$SHARE $VNC "$C/cert.pem" "$C/key.pem" || exit 1
+  limit=(); until=0
+  if [ -n "$2" ]; then
+    limit=(-p "RuntimeMaxSec=$(($2 * 60))"); until=$(($(date +%s) + $2 * 60))
+    host=$(command -v swipterm) && [ -z "$TEST_CONF" ] && limit+=(-p "ExecStopPost=-$host port unforward $SHARE")
+  fi
+  if systemctl is-active -q $UNIT-share; then
+    [ -z "$2" ] || echo "Already sharing. To set a time, run \"swipdesktop share off\" first."
+  else
+    printf '{"until": %s, "port": %s}' "$until" "$SHARE" > "/run/$UNIT/share.json"
+    sudo systemd-run -q --collect --unit=$UNIT-share \
+    --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" -E DISPLAY=":$DPY" -E XAUTHORITY="$C/Xauthority" "${limit[@]}" \
+    -p BindsTo=$UNIT.service -p After=$UNIT.service \
+    "$ROOT/lib/server.py" /run/$UNIT/www "$C" 0.0.0.0:$SHARE $VNC "$C/cert.pem" "$C/key.pem" || exit 1
+  fi
   # it takes a few seconds to listen; do not hand out a link that fails
   ok=; for _ in $(seq 80); do
     curl -sk -o /dev/null "https://127.0.0.1:$SHARE/$(cat "$C/address")/" && { ok=1; break; }; sleep .25; done
   [ "$ok" ] || { "$0" share off >/dev/null; echo "Sharing did not start. See: sudo journalctl -u $UNIT-share"; exit 1; }
-  swipterm port forward $SHARE >/dev/null 2>&1
+  forward forward $SHARE
   echo "On the other device open (replace PHONE-IP with the phone's Wi-Fi address):"
   echo "  https://PHONE-IP:$SHARE/$(cat "$C/address")/#password=$(cat "$C/secret")"
   echo "Anyone with this link can control the desktop. Turn it off with: swipdesktop share off" ;;
@@ -64,8 +80,8 @@ stop)
   sudo systemctl stop $UNIT-share 2>/dev/null   # separate: a missing unit would cancel both
   sudo systemctl stop $UNIT 2>/dev/null
   systemctl is-active -q $UNIT && { echo "could not stop the desktop"; exit 1; }
-  swipterm port unforward $SHARE >/dev/null 2>&1
-  swipterm port unforward $PORT >/dev/null 2>&1; echo stopped ;;
+  forward unforward $SHARE
+  forward unforward $PORT; echo stopped ;;
 restart) "$0" stop && exec "$0" start ;;
 reset)  # back to the phone-friendly XFCE settings shipped in config/xfconf
   systemctl is-active -q $UNIT && { echo "Run swipdesktop stop first."; exit 1; }

@@ -52,3 +52,10 @@ button{font:inherit;color:inherit;border:0;touch-action:manipulation}
 #sheet .chips button{min-width:46px;min-height:42px;padding:4px 10px}
 #sheet .sort button{touch-action:none}
 #sheet .chips .held{background:#2f6fed;transform:scale(1.12)}
+.item{display:flex;gap:8px;margin-top:8px}
+#sheet .item button:first-child{flex:1;min-width:0;padding:8px 14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .item button:last-child{flex:0 0 48px}
+#qr{display:block;width:min(240px,70%);margin:12px auto;border-radius:10px;background:#fff}
+#sheet [hidden]{display:none}
+#sheet textarea[readonly]{height:76px;margin-top:8px;font-size:14px}
+#sheet p.device{margin:8px 2px;font-size:15px;color:inherit}

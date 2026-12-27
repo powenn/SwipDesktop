@@ -68,7 +68,7 @@ def size(b):
     s = b.state()
     check('landscape fills the screen', s['fw'] > s['fh'], s)
 
-def network(b):   # shares the running desktop, not the one from run.sh
+def network(b):
     link = next((w for w in subprocess.run([COMMAND, 'share'], capture_output=True, text=True).stdout.split() if w.startswith('https://')), '')
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.connect(('192.0.2.1', 9))   # sends nothing; only picks our own address
@@ -78,7 +78,7 @@ def network(b):   # shares the running desktop, not the one from run.sh
     finally:   # never leave the desktop open to the network
         subprocess.run([COMMAND, 'share', 'off'], capture_output=True)
     try:
-        socket.create_connection((address, 6443), 2).close()
+        socket.create_connection((address, int(os.environ.get('TEST_SHARE', 6443))), 2).close()
         check('port closed after share off', False)
     except OSError:
         check('port closed after share off', True)
