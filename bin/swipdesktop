@@ -1,0 +1,68 @@
+#!/bin/bash
+# Kali desktop in a phone browser. See README.md.
+ROOT=$(dirname "$(dirname "$(readlink -f "$0")")")
+C=$HOME/.config/SwipDesktop; UNIT=SwipDesktop; PORT=6080; SHARE=6443; VNC=5911; DPY=11
+XF=$C/xdg/xfce4/xfconf/xfce-perchannel-xml
+export PATH="$PATH:/run/host-bin"
+usage="usage: swipdesktop start|open|stop|restart|share [off]|status|log|reset"
+
+case $1 in
+start)
+  geo=${GEOMETRY:-560x960}
+  [[ $geo =~ ^[0-9]+x[0-9]+$ ]] || { echo "GEOMETRY must look like 560x960"; exit 1; }
+  if ! systemctl is-active -q $UNIT; then
+    pgrep -u "$USER" -x xfce4-session >/dev/null && { echo "An RDP desktop is already open. Log out of it first."; exit 1; }
+    umask 077
+    mkdir -p "$XF"
+    for f in "$ROOT"/config/xfconf/*.xml; do [ -e "$XF/${f##*/}" ] || cp "$f" "$XF/"; done
+    tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$C/secret"
+    tigervncpasswd -f < "$C/secret" > "$C/passwd"
+    : > "$C/Xauthority"
+    xauth -q -f "$C/Xauthority" add :$DPY . "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+    sudo systemctl reset-failed $UNIT 2>/dev/null
+    sudo systemd-run -q --collect --unit=$UNIT --uid="$(id -u)" --gid="$(id -g)" \
+      -p RuntimeDirectory=SwipDesktop -p RuntimeDirectoryMode=0700 -p WorkingDirectory="$HOME" \
+      -p TimeoutStopSec=8 \
+      -E HOME="$HOME" -E USER="$USER" -E LANG="${LANG:-C.UTF-8}" -E TZ="$TZ" -E PATH="$PATH" \
+      -E SHELL=/bin/bash -E XDG_RUNTIME_DIR=/run/SwipDesktop -E XAUTHORITY="$C/Xauthority" \
+      "$ROOT/lib/session.sh" "$ROOT" "$C" $DPY $VNC $PORT "$geo" || exit 1
+    ok=; for _ in $(seq 60); do
+      curl -s -o /dev/null http://127.0.0.1:$PORT/ && { ok=1; break; }; sleep .25; done
+    [ -n "$ok" ] || { echo "The desktop did not start. Details: swipdesktop log"; exit 1; }
+  fi
+  swipterm port forward $PORT >/dev/null 2>&1
+  [ -n "$NO_OPEN" ] || exec "$0" open ;;
+open)
+  systemctl is-active -q $UNIT || { echo "Not running. Use: swipdesktop start"; exit 1; }
+  swipterm open "http://localhost:$PORT/#password=$(cat "$C/secret")" ;;
+share)  # let other devices on the same network in, over HTTPS, until "share off" or "stop"
+  if [ "$2" = off ]; then
+    sudo systemctl stop $UNIT-share 2>/dev/null
+    swipterm port unforward $SHARE >/dev/null 2>&1; echo "sharing is off"; exit
+  fi
+  systemctl is-active -q $UNIT || { echo "Not running. Use: swipdesktop start"; exit 1; }
+  if [ ! -s "$C/cert.pem" ]; then
+    (umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 825 \
+      -subj "/CN=SwipDesktop" -keyout "$C/key.pem" -out "$C/cert.pem" 2>/dev/null) || exit 1
+  fi
+  systemctl is-active -q $UNIT-share || sudo systemd-run -q --collect --unit=$UNIT-share \
+    --uid="$(id -u)" --gid="$(id -g)" -p BindsTo=$UNIT.service -p After=$UNIT.service \
+    websockify --ssl-only --cert "$C/cert.pem" --key "$C/key.pem" --web "$ROOT/web" 0.0.0.0:$SHARE 127.0.0.1:$VNC || exit 1
+  swipterm port forward $SHARE >/dev/null 2>&1
+  echo "On the other device open (replace PHONE-IP with the phone's Wi-Fi address):"
+  echo "  https://PHONE-IP:$SHARE/#password=$(cat "$C/secret")"
+  echo "Anyone with this link can control the desktop. Turn it off with: swipdesktop share off" ;;
+stop)
+  sudo systemctl stop $UNIT-share 2>/dev/null   # separate: a missing unit would cancel both
+  sudo systemctl stop $UNIT 2>/dev/null
+  systemctl is-active -q $UNIT && { echo "could not stop the desktop"; exit 1; }
+  swipterm port unforward $SHARE >/dev/null 2>&1
+  swipterm port unforward $PORT >/dev/null 2>&1; echo stopped ;;
+restart) "$0" stop && exec "$0" start ;;
+reset)  # back to the phone-friendly XFCE settings shipped in config/xfconf
+  systemctl is-active -q $UNIT && { echo "Run swipdesktop stop first."; exit 1; }
+  rm -f "$XF"/*.xml; echo "Desktop settings will be reset at the next start." ;;
+status) systemctl is-active $UNIT ;;
+log) sudo journalctl -u $UNIT -n "${2:-40}" --no-pager ;;
+*) echo "$usage"; exit 1 ;;
+esac
