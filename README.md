@@ -5,9 +5,10 @@ English | [繁體中文](README.zh-TW.md)
 A Linux desktop for use inside SwipTerm. SwipDesktop starts XFCE in SwipTerm's Linux environment and shows it in SwipTerm's built-in web view. Your finger works as a touchpad, and a row of keys below the desktop has Esc, Ctrl, the arrows and so on.
 
 <p>
-  <img src="docs/images/terminal.png" width="30%" alt="Kali terminal with the key bar">
-  <img src="docs/images/menu.png" width="30%" alt="The menu">
-  <img src="docs/images/keys.png" width="30%" alt="Editing the key bar">
+  <img src="docs/images/iphone.png" width="24%" alt="SwipDesktop in SwipTerm on an iPhone">
+  <img src="docs/images/terminal.png" width="24%" alt="Kali terminal with the key bar">
+  <img src="docs/images/menu.png" width="24%" alt="The menu">
+  <img src="docs/images/keys.png" width="24%" alt="Editing the key bar">
 </p>
 
 It exists because switching from SwipTerm to a separate RDP app on an iPhone often gets SwipTerm killed, and the desktop goes with it. Keeping the desktop in SwipTerm's own web view means you never have to switch apps.

@@ -5,9 +5,10 @@
 在 SwipTerm 裡使用的 Linux 桌面。SwipDesktop 在 SwipTerm 的 Linux 環境裡啟動 XFCE，再用 SwipTerm 內建的網頁顯示出來。手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
 
 <p>
-  <img src="docs/images/terminal.png" width="30%" alt="Kali 終端機和按鍵列">
-  <img src="docs/images/menu.zh-TW.png" width="30%" alt="選單">
-  <img src="docs/images/keys.zh-TW.png" width="30%" alt="編輯按鍵列">
+  <img src="docs/images/iphone.png" width="24%" alt="在 iPhone 的 SwipTerm 裡使用 SwipDesktop">
+  <img src="docs/images/terminal.png" width="24%" alt="Kali 終端機和按鍵列">
+  <img src="docs/images/menu.zh-TW.png" width="24%" alt="選單">
+  <img src="docs/images/keys.zh-TW.png" width="24%" alt="編輯按鍵列">
 </p>
 
 會做這個，是因為在 iPhone 上切到另一個 RDP App 時，SwipTerm 常被系統終止，桌面也跟著消失。放在 SwipTerm 自己的網頁裡，就不用切換 App。
