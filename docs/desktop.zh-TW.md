@@ -17,6 +17,12 @@
 
 不要裝 `kali-themes`、`kali-defaults` 或 `kali-desktop-xfce`。前兩個會改掉 xrdp 的設定，最後一個會帶進 LightDM 和 NetworkManager。只要外觀的話，`kali-themes-common` 就夠了。
 
+看圖片用 `ristretto`，看 PDF 用 `atril`，縮圖用 `tumbler`，需要再裝：
+
+    sudo apt install --no-install-recommends ristretto atril tumbler
+
+`atril` 會帶進不少套件，總共約 360 MB。裝好後點檔案就會用它們打開。
+
 ## 啟動時發生的事
 
 `swipdesktop start` 會產生一組新密碼，再用 systemd 執行 `lib/session.sh`。它先用 TigerVNC 開一個看不見的螢幕 `:11`，接著啟動 `lib/server.py` 提供網頁，最後執行 `~/.xsession` 開啟 XFCE。

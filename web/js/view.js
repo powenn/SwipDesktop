@@ -53,7 +53,8 @@ export function layout(follow = S.mode === 'pad') {
   D.px = clamp(D.px, Math.min(left, vw - w), left);
   D.py = clamp(D.py, Math.min(top, bottom - h), top);   // the end of the desktop can move above the bar
   stage.style.transform = `translate(${D.px}px,${D.py}px) scale(${s})`;
-  cur.style.transform = `translate(${D.px + D.x * s}px,${D.py + D.y * s}px)`;
+  // The pointer follows the display size, but not zooming, where it would cover too much.
+  cur.style.transform = `translate(${D.px + D.x * s}px,${D.py + D.y * s}px) scale(${S.size / 100})`;
 }
 
 // Moving the view by hand takes the pointer along, so it never ends up off screen.

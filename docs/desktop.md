@@ -17,6 +17,12 @@ Keep `--no-install-recommends`. Without it apt also installs a login screen and 
 
 Do not install `kali-themes`, `kali-defaults` or `kali-desktop-xfce`. The first two change the xrdp configuration and the last one brings in LightDM and NetworkManager. `kali-themes-common` is enough for the looks.
 
+To view pictures and PDFs, add `ristretto` and `atril`, plus `tumbler` for thumbnails:
+
+    sudo apt install --no-install-recommends ristretto atril tumbler
+
+`atril` brings quite a few packages, about 360 MB in total. Clicking a file then opens it in the right one.
+
 ## What happens at start
 
 `swipdesktop start` makes a new password and has systemd run `lib/session.sh`. That opens an invisible screen, `:11`, with TigerVNC, starts `lib/server.py` to serve the page, and then runs `~/.xsession` to bring up XFCE.

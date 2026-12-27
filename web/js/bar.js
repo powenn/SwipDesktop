@@ -109,8 +109,11 @@ dot.addEventListener('pointermove', e => {
 });
 for (const type of ['pointerup', 'pointercancel']) dot.addEventListener(type, () => {
   if (grip && dragged) set('dot', S.dot);
+  else if (grip && type === 'pointerup') showBar(true);
   grip = null;
 });
+// Otherwise iOS drags the whole page along. No click follows on a touch screen then, see above.
+dot.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 dot.addEventListener('click', () => { if (!dragged) showBar(true); });
 for (const type of ['mousedown', 'contextmenu']) dot.addEventListener(type, e => e.preventDefault());
 

@@ -5,6 +5,7 @@ import { layout, resized, drawCursor, wantSize } from './view.js';
 import { sendNow } from './pointer.js';
 import { cancelGesture } from './gestures.js';
 import { message, toast } from './messages.js';
+import { fullSpeed } from './power.js';
 import { t } from './i18n.js';
 
 const TRIES = 6;
@@ -29,6 +30,7 @@ export function connect() {
 
   rfb.addEventListener('connect', () => {
     D.live = true;
+    fullSpeed();
     failures = 0;
     message();
     waitForPicture(rfb);

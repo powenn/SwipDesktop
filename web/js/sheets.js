@@ -130,6 +130,7 @@ function settings() {
     title(t('language')), choice('lang', [['auto', t('system')], ['zh', '中文'], ['en', 'English']], buildBar),
     title(t('mode')), choice('mode', [['pad', t('touchpad')], ['direct', t('direct')]]),
     title(t('speed')), slider('speed', t('pointer')), slider('scroll', t('scrolling')),
+    title(t('saving')), choice('save', [[true, t('on')], [false, t('off')]]), el('p', { textContent: t('savingHint') }),
     title(t('direction')), choice('natural', [[true, t('natural')], [false, t('reversed')]]),
     row(btn(t('done'), close, 'main')),
   ];

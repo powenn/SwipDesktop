@@ -1,11 +1,14 @@
 """Drives a headless Firefox over Marionette. Needs firefox-esr and a running SwipDesktop."""
 import base64, json, os, shutil, socket, subprocess, sys, tempfile, time
+import sources
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONF = os.path.expanduser('~/.config/SwipDesktop')
+# tests/run.sh sets these to use a desktop of its own; without them it is the running one
+CONF = os.environ.get('TEST_CONF') or os.path.expanduser('~/.config/SwipDesktop')
+SCREEN, VNC, PORT = (os.environ.get(n, d) for n, d in (('TEST_SCREEN', '11'), ('TEST_VNC', '5911'), ('TEST_PORT', '6080')))
 COMMAND = os.path.join(ROOT, 'bin', 'swipdesktop')
 X_ENV = {k: v for k, v in os.environ.items() if k != 'WAYLAND_DISPLAY'}
-X_ENV.update(DISPLAY=':11', XAUTHORITY=CONF + '/Xauthority', GDK_BACKEND='x11')
+X_ENV.update(DISPLAY=':' + SCREEN, XAUTHORITY=CONF + '/Xauthority', GDK_BACKEND='x11')
 
 failed = 0
 def check(name, ok, info=''):
@@ -44,6 +47,8 @@ def watch(seconds=120):
 
 class Browser:
     def __enter__(self):
+        if not sources.built():
+            sys.exit('web/app.js is older than web/js. Run tools/build.sh first.')
         self.profile = tempfile.mkdtemp(prefix='SwipDesktop-test-')
         self.process = subprocess.Popen(
             ['firefox-esr', '--headless', '--marionette', '--no-remote', '--profile', self.profile],
@@ -103,7 +108,7 @@ class Browser:
 
     def load(self, url=None):
         read = lambda name: open(f'{CONF}/{name}').read().strip()
-        url = url or f"http://localhost:6080/{read('address')}/#password={read('secret')}&local=1"
+        url = url or f"http://localhost:{PORT}/{read('address')}/#password={read('secret')}&local=1"
         self.command('WebDriver:Navigate', url='about:blank')
         self.command('WebDriver:Navigate', url=url)
         # the tests look for the Chinese labels

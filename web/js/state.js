@@ -33,7 +33,7 @@ const browserOnly = params.has('local');   // the tests leave the saved settings
 
 export const S = {
   lang: 'auto', keys: null,   // the same on every device; keys: null means the usual ones
-  mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, dot: [.97, .97],
+  mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, save: true, dot: [.97, .97],
 };
 
 // Settings are kept where SwipDesktop is installed (see lib/server.py), one set for touch screens

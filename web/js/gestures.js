@@ -160,5 +160,10 @@ pad.addEventListener('wheel', e => {
 }, { passive: false });
 for (const type of ['touchstart', 'touchmove', 'mousedown', 'contextmenu'])
   pad.addEventListener(type, e => e.preventDefault(), { passive: false });
+// Only the panels and the key bar may scroll. Anything else would drag the whole page on iOS.
+document.addEventListener('touchmove', e => {
+  const panel = e.target.closest?.('#sheet');
+  if (panel ? panel.scrollHeight <= panel.clientHeight && e.target.type !== 'range' : !e.target.closest?.('#bar')) e.preventDefault();
+}, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 addEventListener('blur', cancelGesture);

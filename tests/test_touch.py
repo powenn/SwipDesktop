@@ -64,6 +64,8 @@ with Browser() as b:
         for _ in range(5):
             b.menu('內容多一點')
         check('display size 50% fits twice the width', wait(lambda: abs(b.state()['fw'] - 2 * width) < 8, 6), b.state())
+        pointer = b.js("return new DOMMatrix(getComputedStyle(document.getElementById('cur')).transform).a")
+        check('and the pointer shrinks with it', pointer == .5, pointer)
         b.menu('隱藏按鍵列')
         old = b.state()
         b.js("document.getElementById('unbar').click()")

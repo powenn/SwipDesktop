@@ -1,7 +1,7 @@
 """Uses real programs: typing, clipboard, screen size and sharing.
-Usage: test_apps.py [type|clipboard|network]   (everything if left out)"""
-import os, socket, subprocess, sys, time
-from browser import Browser, COMMAND, X_ENV, check, finish, wait
+Usage: test_apps.py [type|clipboard|size|power|network]   (everything if left out)"""
+import os, re, socket, subprocess, sys, time
+from browser import Browser, COMMAND, VNC, X_ENV, check, finish, wait
 
 part = sys.argv[1] if len(sys.argv) > 1 else ''
 TYPED = '/tmp/SwipDesktop-typed.txt'
@@ -57,7 +57,7 @@ def clipboard(b):
     check('desktop to phone clipboard', wait(lambda: b.state().get('clip') == '從桌面複製', 8), b.state().get('clip'))
     owner.kill()
 
-def network(b):
+def size(b):
     # another device changes the size; using this one takes it back
     size = b.state()['fw'], b.state()['fh']
     subprocess.run(['xrandr', '--output', 'VNC-0', '--mode', '1024x768'], env=X_ENV, capture_output=True)
@@ -67,6 +67,8 @@ def network(b):
     b.resize(900, 450)
     s = b.state()
     check('landscape fills the screen', s['fw'] > s['fh'], s)
+
+def network(b):   # shares the running desktop, not the one from run.sh
     link = next((w for w in subprocess.run([COMMAND, 'share'], capture_output=True, text=True).stdout.split() if w.startswith('https://')), '')
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.connect(('192.0.2.1', 9))   # sends nothing; only picks our own address
@@ -81,11 +83,36 @@ def network(b):
     except OSError:
         check('port closed after share off', True)
 
+def sent():
+    """Bytes the VNC server has sent, by connection."""
+    lines = subprocess.run(['ss', '-Htin', 'state', 'established', 'sport', '=', ':' + VNC], capture_output=True, text=True).stdout.splitlines()
+    return {a.split()[-1]: int(re.search(r'bytes_sent:(\d+)', b)[1]) for a, b in zip(lines[::2], lines[1::2]) if 'bytes_sent' in b}
+def rate(seconds=3):
+    before = sent()
+    time.sleep(seconds)
+    after = sent()
+    return max([(after[k] - before[k]) / seconds for k in after if k in before] or [0])
+
+def power(b):
+    b.type('while :; do date +%N; sleep .04; done\n')
+    time.sleep(2)
+    busy = rate()
+    check('rests after 10 seconds', wait(lambda: b.state()['resting'], 14))
+    time.sleep(1)
+    calm = rate(5)
+    check('and gets much less picture data', 0 < calm < busy / 3, (busy, calm))
+    b.js("document.getElementById('pad').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, clientX: 9, clientY: 9 }))")
+    again = rate()
+    check('a touch brings back full speed', not b.state()['resting'] and again > busy / 2, (busy, again))
+    b.bar('Ctrl')
+    b.type('c')
+    print(f'     {busy / 1024:.0f} KB/s in use, {calm / 1024:.0f} KB/s resting')
+
 with Browser() as b:
     b.resize(450, 850)
     check('connects', b.load())
     time.sleep(2)
-    if part != 'network':
+    if part not in ('size', 'network'):
         if os.path.exists(TYPED):
             os.remove(TYPED)
         b.menu('終端機')
@@ -94,6 +121,10 @@ with Browser() as b:
         typing(b)
     if part in ('', 'clipboard'):
         clipboard(b)
+    if part in ('', 'power'):
+        power(b)
+    if part in ('', 'size'):
+        size(b)
     if part in ('', 'network'):
         network(b)
 finish()

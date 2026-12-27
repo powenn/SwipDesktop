@@ -45,7 +45,7 @@ To update:
 
 `start` and `open` use the `swipterm` command to forward the port and open the page, so run them inside SwipTerm.
 
-On an iPhone without JIT, XFCE takes about 20 seconds to appear after starting.
+The page opens before XFCE is ready and tells you while it is still starting.
 
 ## Gestures
 
@@ -74,6 +74,10 @@ SwipTerm's title bar and toolbar cannot be hidden from the page.
 
 ☰ → Send files puts files from your device in the desktop's Downloads folder. To go the other way, right-click a file in the file manager and choose Send To → Phone.
 
+## Saving power
+
+After 10 seconds without touching the page, the picture is only updated once or twice a second. Any touch or key brings it back to full speed. Programs keep running normally. You can turn this off in ☰ → Settings, for example to watch a video.
+
 ## Security
 
 - The desktop only listens on the local machine, and the password changes every time it starts.
@@ -95,8 +99,11 @@ SwipTerm's title bar and toolbar cannot be hidden from the page.
     lib/              desktop startup script and web server, run by systemd
     config/           XFCE settings for this desktop, separate from your normal ones
     share/            the Send To entry for the file manager
+    tools/            build.sh, which packs web/js into web/app.js
     completions/      tab completion for bash
     docs/             how the desktop is set up
     tests/            tests that use headless Firefox
+
+After changing anything in `web/js`, run `tools/build.sh`.
 
 `web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC). Its license is in the same folder.

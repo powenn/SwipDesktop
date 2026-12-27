@@ -4,7 +4,7 @@ import { S } from './state.js';
 const TEXT = {
   connecting: ['連線中…', 'Connecting…'],
   reconnecting: ['連線中斷，重新連線中…', 'Connection lost. Reconnecting…'],
-  starting: ['桌面啟動中，大約需要 20 秒…', 'The desktop is starting. This takes about 20 seconds…'],
+  starting: ['桌面啟動中，請稍候…', 'The desktop is starting…'],
   badPassword: ['這個網頁的密碼已失效。\n請在終端機執行 swipdesktop open', 'The password for this page has expired.\nRun swipdesktop open in the terminal'],
   unreachable: ['連不上桌面。\n請在終端機執行 swipdesktop start', 'Cannot reach the desktop.\nRun swipdesktop start in the terminal'],
   retry: ['再試一次', 'Try again'],
@@ -69,6 +69,10 @@ const TEXT = {
   direction: ['捲動方向', 'Scroll direction'],
   natural: ['跟著手指', 'Follow finger'],
   reversed: ['相反', 'Reversed'],
+  saving: ['省電', 'Save power'],
+  savingHint: ['10 秒沒操作時，畫面改成每秒更新一兩次。要盯著影片或跑動的輸出時請關掉', 'After 10 seconds without touching, the picture updates once or twice a second. Turn it off to watch a video or running output'],
+  on: ['開', 'On'],
+  off: ['關', 'Off'],
   done: ['完成', 'Done'],
 
   gesturesPad: ['手勢（觸控板模式）', 'Gestures (touchpad mode)'],

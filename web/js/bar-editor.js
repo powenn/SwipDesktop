@@ -33,6 +33,7 @@ function sortable(keys) {
     });
     box.append(chip);
   }
+  box.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // no scrolling while sorting
   box.addEventListener('pointermove', e => {
     if (!held) return;
     const dx = e.clientX - start[0], dy = e.clientY - start[1];

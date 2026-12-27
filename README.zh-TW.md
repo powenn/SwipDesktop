@@ -43,7 +43,7 @@
 
 `start` 和 `open` 會用 `swipterm` 指令轉發連接埠並打開網頁，所以要在 SwipTerm 裡執行。
 
-在沒有 JIT 的 iPhone 上，啟動後大約要 20 秒才會看到桌面。
+網頁會比 XFCE 先打開，桌面還沒好時會顯示啟動中。
 
 ## 手勢
 
@@ -76,6 +76,10 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
 
 介面有中文和英文，預設跟隨系統：系統是中文就顯示中文，其他語言顯示英文。可以在設定裡改。
 
+## 省電
+
+10 秒沒操作時，畫面改成每秒只更新一兩次，一碰螢幕或按鍵就恢復。桌面裡的程式照常執行。要看影片或盯著輸出時，可以在「☰ → 設定」關掉。
+
 ## 安全
 
 - 桌面只聽本機，密碼每次啟動都會換。
@@ -97,8 +101,11 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
     lib/              桌面啟動腳本和網頁伺服器，由 systemd 執行
     config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
     share/            檔案管理員的「傳送到」項目
+    tools/            build.sh，把 web/js 合併成 web/app.js
     completions/      bash 的 Tab 補全
     docs/             桌面環境的設定說明
     tests/            用無頭 Firefox 跑的測試
+
+改過 `web/js` 之後要執行 `tools/build.sh`。
 
 `web/vendor/novnc` 來自 [noVNC](https://github.com/novnc/noVNC)，授權見同目錄的 `LICENSE`。

@@ -5,7 +5,7 @@ button{font:inherit;color:inherit;border:0;touch-action:manipulation}
 #app{position:fixed;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #view{position:relative;flex:1;min-height:0;overflow:hidden}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform}
-#cur{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;filter:drop-shadow(0 1px 1.500px #000a)}
+#cur{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;will-change:transform;filter:drop-shadow(0 1px 1.500px #000a)}
 #cur>*{position:absolute;left:0;top:0}
 #arrow{width:20px;height:26px}
 #cur.drag{filter:drop-shadow(0 0 2px #ffb02e) drop-shadow(0 0 5px #ffb02e)}
@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;border:0;touch-action:manipulation}
 #bar button.lock{background:#c96a00}
 @media (max-height:480px){#bar button{height:36px}#bar{padding-top:4px;padding-bottom:4px}}
 #shade{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center}
-#sheet{width:100%;max-width:560px;max-height:88%;overflow-y:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#1b202b}
+#sheet{width:100%;max-width:560px;max-height:88%;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#1b202b}
 #sheet h2{margin:14px 2px 8px;font-size:13px;font-weight:600;color:#9aa7bf}
 #sheet h2:first-child{margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}

@@ -11,7 +11,10 @@ start)
   geo=${GEOMETRY:-560x960}
   [[ $geo =~ ^[0-9]+x[0-9]+$ ]] || { echo "GEOMETRY must look like 560x960"; exit 1; }
   if ! systemctl is-active -q $UNIT; then
-    pgrep -u "$USER" -x xfce4-session >/dev/null && { echo "An RDP desktop is already open. Log out of it first."; exit 1; }
+    # the desktop of tests/run.sh does not count
+    for p in $(pgrep -u "$USER" -x xfce4-session); do
+      grep -qs "/$UNIT-test.service" "/proc/$p/cgroup" || { echo "An RDP desktop is already open. Log out of it first."; exit 1; }
+    done
     umask 077
     mkdir -p "$XF"
     for f in "$ROOT"/config/xfconf/*.xml; do [ -e "$XF/${f##*/}" ] || cp "$f" "$XF/"; done

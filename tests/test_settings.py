@@ -1,6 +1,6 @@
 """Settings kept on the desktop's side, the key bar editor, sending files, and typing sideways."""
 import json, os, time, urllib.error, urllib.request
-from browser import Browser, CONF, check, finish, wait, watch
+from browser import Browser, CONF, PORT, check, finish, wait, watch
 
 SETTINGS = CONF + '/settings.json'
 NAME = f'SwipDesktop-test-{os.getpid()}.txt'
@@ -10,7 +10,7 @@ saved = lambda: json.load(open(SETTINGS)) if os.path.exists(SETTINGS) else {}
 
 def request(path, method='GET', body=None, password=None):
     try:
-        with urllib.request.urlopen(urllib.request.Request('http://localhost:6080' + path, body, method=method,
+        with urllib.request.urlopen(urllib.request.Request(f'http://localhost:{PORT}' + path, body, method=method,
                                     headers={'X-Password': password or read('secret')}), timeout=15) as r:
             return r.status
     except urllib.error.HTTPError as e:
@@ -80,7 +80,7 @@ def main(b):
 
     # without &local=1 the settings are read from and written to the desktop's side
     b.command('WebDriver:Navigate', url='about:blank')
-    b.command('WebDriver:Navigate', url=f"http://localhost:6080/{read('address')}/#password={read('secret')}")
+    b.command('WebDriver:Navigate', url=f"http://localhost:{PORT}/{read('address')}/#password={read('secret')}")
     wait(lambda: b.state().get('live'))
     b.js("import(new URL('js/state.js', location.href)).then(m => { m.set('lang', 'zh'); m.set('size', 85); })")
     kind = lambda: next((k for k in ('computer', 'touch') if saved().get(k, {}).get('size') == 85), None)
