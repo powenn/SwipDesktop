@@ -109,4 +109,6 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
 
 改過 `web/js` 之後要執行 `tools/build.sh`。
 
-`web/vendor/novnc` 來自 [noVNC](https://github.com/novnc/noVNC)，授權見同目錄的 `LICENSE`。
+## 授權
+
+採用 MIT 授權，見 [LICENSE](LICENSE)。`web/vendor/novnc` 來自 [noVNC](https://github.com/novnc/noVNC)，採用 MPL 2.0，裡面的 pako 採用 MIT 和 Zlib，授權檔都在同一個目錄。`web/app.js` 包含這兩者。

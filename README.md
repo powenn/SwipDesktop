@@ -107,4 +107,6 @@ After 10 seconds without touching the page, the picture is only updated once or 
 
 After changing anything in `web/js`, run `tools/build.sh`.
 
-`web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC). Its license is in the same folder.
+## License
+
+MIT, see [LICENSE](LICENSE). `web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC) under MPL 2.0 and includes pako under MIT and Zlib; their licenses are in the same folder. `web/app.js` contains both.
