@@ -22,6 +22,26 @@ def wait(condition, seconds=15):
     return False
 
 
+def watch(seconds=120):
+    """Covers the desktop with a window that logs input. Returns its process and a function
+    that gives the buttons and keys since the last call, for example ['BD1', 'BU1', 'KD0x63']."""
+    log = subprocess.Popen([sys.executable, '-I', os.path.join(ROOT, 'tests', 'xlog.py'), str(seconds)],
+                           env=X_ENV, stdout=subprocess.PIPE, text=True)
+    log.stdout.readline()
+    os.set_blocking(log.stdout.fileno(), False)
+    def events():
+        time.sleep(.7)
+        found = []
+        while line := log.stdout.readline():
+            f = line.split()
+            if f[0] in ('BD', 'BU'):
+                found.append(f[0] + f[3])
+            elif f[0] in ('KD', 'KU'):
+                found.append(f[0] + f[1])
+        return found
+    return log, events
+
+
 class Browser:
     def __enter__(self):
         self.profile = tempfile.mkdtemp(prefix='SwipDesktop-test-')
@@ -83,7 +103,7 @@ class Browser:
 
     def load(self, url=None):
         read = lambda name: open(f'{CONF}/{name}').read().strip()
-        url = url or f"http://localhost:6080/{read('address')}/#password={read('secret')}"
+        url = url or f"http://localhost:6080/{read('address')}/#password={read('secret')}&local=1"
         self.command('WebDriver:Navigate', url='about:blank')
         self.command('WebDriver:Navigate', url=url)
         # the tests look for the Chinese labels

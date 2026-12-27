@@ -4,13 +4,21 @@ English | [繁體中文](README.zh-TW.md)
 
 A Linux desktop for use inside SwipTerm. SwipDesktop starts XFCE in SwipTerm's Linux environment and shows it in SwipTerm's built-in web view. Your finger works as a touchpad, and a row of keys below the desktop has Esc, Ctrl, the arrows and so on.
 
+<p>
+  <img src="docs/images/terminal.png" width="30%" alt="Kali terminal with the key bar">
+  <img src="docs/images/menu.png" width="30%" alt="The menu">
+  <img src="docs/images/keys.png" width="30%" alt="Editing the key bar">
+</p>
+
 It exists because switching from SwipTerm to a separate RDP app on an iPhone often gets SwipTerm killed, and the desktop goes with it. Keeping the desktop in SwipTerm's own web view means you never have to switch apps.
 
 The interface is in English or Traditional Chinese. It follows the system language, and you can change it in the settings.
 
 ## Install
 
-Run this in the SwipTerm terminal. The container needs to be Debian or Kali, with systemd and sudo. Only Kali has been tested.
+Run this in the SwipTerm terminal. The container needs systemd and sudo.
+
+SwipDesktop is tested on Kali. Other distributions have not been tried, and there you will have to install the matching packages and a theme yourself. [docs/desktop.md](docs/desktop.md) lists what is needed.
 
     gh repo clone powenn/SwipDesktop
     cd SwipDesktop
@@ -58,6 +66,14 @@ Set the display size in ☰ → Settings, from 50% to 150%. At 50% the screen ho
 
 SwipTerm's title bar and toolbar cannot be hidden from the page.
 
+## Your own keys
+
+☰ → Edit keys decides what is on the key bar. Drag to sort, tap to remove. You can add combinations such as Ctrl+C, and text keys that type a whole command.
+
+## Files
+
+☰ → Send files puts files from your device in the desktop's Downloads folder. To go the other way, right-click a file in the file manager and choose Send To → Phone.
+
 ## Security
 
 - The desktop only listens on the local machine, and the password changes every time it starts.
@@ -68,7 +84,7 @@ SwipTerm's title bar and toolbar cannot be hidden from the page.
 
 - No sound.
 - The phone and desktop clipboards are exchanged by hand from the menu.
-- Use it from one device at a time. The desktop is resized to fit the last screen that connected.
+- Several devices can connect, but they share one desktop and one pointer. It takes the size of the device in use.
 - If the iPhone is locked or SwipTerm stays in the background too long, the desktop still stops.
 
 ## Layout
@@ -76,10 +92,11 @@ SwipTerm's title bar and toolbar cannot be hidden from the page.
     install.sh        installer
     bin/swipdesktop   start, stop, share
     web/              the page; vendor/novnc is noVNC 1.6.0
-    lib/              desktop startup script, run by systemd
+    lib/              desktop startup script and web server, run by systemd
     config/           XFCE settings for this desktop, separate from your normal ones
+    share/            the Send To entry for the file manager
     completions/      tab completion for bash
-    docs/             how the desktop is set up (in Chinese)
+    docs/             how the desktop is set up
     tests/            tests that use headless Firefox
 
 `web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC). Its license is in the same folder.

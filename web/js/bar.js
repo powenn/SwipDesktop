@@ -2,7 +2,7 @@
 import { $, clamp, el, set, D, S } from './state.js';
 import { zoomAt, layout } from './view.js';
 import { click, RIGHT } from './pointer.js';
-import { K, mods, paintMods, press, type, toggleKeyboard } from './keyboard.js';
+import { K, mods, paintMods, press, combo, type, toggleKeyboard } from './keyboard.js';
 import { toast } from './messages.js';
 import { openMenu } from './sheets.js';
 import { t, language } from './i18n.js';
@@ -35,7 +35,6 @@ function add(label, action, { repeat = false, id = '', name = '' } = {}) {
   $('bar').append(b);
   return b;
 }
-const addKey = (label, name, repeat) => add(label, () => press(K[name]), { repeat });
 function addMod(name) {
   mods[name].button = add(name, () => {
     mods[name].state = (mods[name].state + 1) % 3;
@@ -44,9 +43,39 @@ function addMod(name) {
   });
 }
 
+// What can be on the bar: a name from KEYS or mods, 'right', 'move', a single character,
+// a combination like 'Ctrl+C', or { label, text } for a piece of text.
+const KEYS = {
+  'Esc': 'Escape', 'Tab': 'Tab', 'Enter': 'Enter', '⌫': 'Backspace', 'Del': 'Delete',
+  '←': 'ArrowLeft', '↓': 'ArrowDown', '↑': 'ArrowUp', '→': 'ArrowRight',
+  'Home': 'Home', 'End': 'End', 'PgUp': 'PageUp', 'PgDn': 'PageDown',
+};
+for (let i = 1; i <= 12; i++) KEYS['F' + i] = 'F' + i;
+const REPEAT = ['⌫', 'Del', '←', '↓', '↑', '→', 'PgUp', 'PgDn'];
+export const DEFAULT_KEYS = ['Esc', 'Tab', 'Ctrl', '←', '↓', '↑', '→', 'right', 'move', 'Alt', 'Shift', 'Super',
+  'Enter', '⌫', 'Del', '|', '/', '-', '~', 'Home', 'End', 'PgUp', 'PgDn',
+  ...Array.from({ length: 12 }, (_, i) => 'F' + (i + 1))];
+export const currentKeys = () => Array.isArray(S.keys) ? S.keys : DEFAULT_KEYS;
+export const labelOf = key => key.label ?? ({ right: t('rightClick'), move: t('move') }[key] || String(key));
+
+function addEntry(key) {
+  const label = labelOf(key);
+  if (typeof key.text === 'string') return add(label, () => type(key.text, true));
+  if (key === 'right') return add(label, () => click(RIGHT));
+  if (key === 'move') return add(label, () => setMoving(!D.moving), { id: 'move' });
+  if (mods[key]) return addMod(key);
+  if (KEYS[key]) return add(label, () => press(K[KEYS[key]]), { repeat: REPEAT.includes(key) });
+  if ([...label].length === 1) return add(label, () => type(label, true));
+  const names = label.replace(/\+\+$/, '+Plus').split('+'), last = names.pop();
+  const char = last === 'Plus' ? '+' : names.includes('Shift') ? last : last.toLowerCase();
+  add(label, () => combo(...names, KEYS[last] || char));
+}
+
 export function setMoving(on) {
   D.moving = on;
-  $('move').classList.toggle('lock', on);
+  if (on && !S.bar) showBar(true);   // the button that ends it is there
+  if (!currentKeys().includes('move')) buildBar();
+  $('move')?.classList.toggle('lock', on);
   if (!on) return;
   if (D.zoom < 1.05) zoomAt(1.6);
   toast(t('moveHint'));
@@ -94,6 +123,7 @@ export function showBar(on) {
 // Builds the bar in the current language; called again when the language changes.
 export function buildBar() {
   document.documentElement.lang = language() === 'zh' ? 'zh-Hant' : 'en';
+  const scrolled = $('bar').scrollLeft;
   $('bar').replaceChildren();
   dot.setAttribute('aria-label', t('showBar'));
   placeDot();
@@ -101,27 +131,12 @@ export function buildBar() {
   add('⌄', () => showBar(false), { name: t('hideBar') });
   add('⌨', toggleKeyboard, { id: 'kb', name: t('keyboard') });
   add('☰', openMenu, { name: t('menu') });
-  addKey('Esc', 'Escape');
-  addKey('Tab', 'Tab');
-  addMod('Ctrl');
-  addKey('←', 'ArrowLeft', true);
-  addKey('↓', 'ArrowDown', true);
-  addKey('↑', 'ArrowUp', true);
-  addKey('→', 'ArrowRight', true);
-  add(t('rightClick'), () => click(RIGHT));
-  add(t('move'), () => setMoving(!D.moving), { id: 'move' });
-  addMod('Alt');
-  addMod('Shift');
-  addMod('Super');
-  addKey('Enter', 'Enter');
-  addKey('⌫', 'Backspace', true);
-  addKey('Del', 'Delete', true);
-  for (const c of '|/-~') add(c, () => type(c, true));
-  addKey('Home', 'Home');
-  addKey('End', 'End');
-  addKey('PgUp', 'PageUp', true);
-  addKey('PgDn', 'PageDown', true);
-  for (let i = 1; i <= 12; i++) addKey('F' + i, 'F' + i);
+  for (const m of Object.values(mods)) m.button = null;
+  const keys = currentKeys();
+  if (D.moving && !keys.includes('move')) addEntry('move');
+  keys.forEach(addEntry);
+  for (const m of Object.values(mods)) if (!m.button) m.state = 0;   // nothing left to release it
   paintMods();
-  $('move').classList.toggle('lock', D.moving);
+  $('move')?.classList.toggle('lock', D.moving);
+  $('bar').scrollLeft = scrolled;
 }

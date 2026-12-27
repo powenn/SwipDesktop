@@ -10,9 +10,10 @@ export function message(text, button, onclick) {
 }
 
 let timer = 0;
-export function toast(text) {
+// stay: until the next toast
+export function toast(text, stay) {
   $('toast').textContent = text;
   $('toast').classList.add('on');
   clearTimeout(timer);
-  timer = setTimeout(() => $('toast').classList.remove('on'), 1600);
+  if (!stay) timer = setTimeout(() => $('toast').classList.remove('on'), 1600);
 }

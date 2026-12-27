@@ -5,21 +5,24 @@ import { combo, type } from './keyboard.js';
 import { toast } from './messages.js';
 import { reconnect } from './connection.js';
 import { setMoving, showBar, buildBar } from './bar.js';
+import { barEditor } from './bar-editor.js';
+import { pickFiles } from './upload.js';
 import { t } from './i18n.js';
 
 const shade = $('shade'), sheet = $('sheet');
 
-function open(build) {
+export function open(build, keepPlace) {
+  const place = keepPlace ? sheet.scrollTop : 0;
   sheet.replaceChildren(...build());
   shade.hidden = false;
-  sheet.scrollTop = 0;
+  sheet.scrollTop = place;
 }
-function close() { shade.hidden = true; }
+export function close() { shade.hidden = true; }
 shade.addEventListener('click', e => { if (e.target === shade) close(); });
 
-const title = text => el('h2', { textContent: text });
-const btn = (text, onclick, className = '') => el('button', { textContent: text, type: 'button', onclick, className });
-const row = (...items) => el('div', { className: 'row' }, ...items);
+export const title = text => el('h2', { textContent: text });
+export const btn = (text, onclick, className = '') => el('button', { textContent: text, type: 'button', onclick, className });
+export const row = (...items) => el('div', { className: 'row' }, ...items);
 const grid = (...items) => el('div', { className: 'grid' }, ...items);
 const shortcut = (text, ...keys) => btn(text, () => { close(); combo(...keys); });
 const terms = rows => el('dl', {}, ...rows.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
@@ -44,7 +47,8 @@ const menu = () => [
     shortcut(t('selectAll'), 'Ctrl', 'a'), shortcut(t('undo'), 'Ctrl', 'z'),
     shortcut(t('termCopy'), 'Ctrl', 'Shift', 'C'), shortcut(t('termPaste'), 'Ctrl', 'Shift', 'V')),
   title(t('tools')), grid(
-    btn(t('clipboard'), () => open(clipboard)), btn(t('settings'), () => open(settings)),
+    btn(t('clipboard'), () => open(clipboard)), btn(t('sendFiles'), () => { close(); pickFiles(); }),
+    btn(t('editKeys'), () => open(barEditor)), btn(t('settings'), () => open(settings)),
     btn(t('gestures'), openHelp), btn(t('reconnect'), () => { close(); reconnect(); })),
 ];
 // iPhones usually refuse this; tablets and computers allow it.
@@ -122,6 +126,7 @@ function sizeControl() {
 function settings() {
   return [
     title(t('size')), sizeControl(), el('p', { textContent: t('sizeHint') }),
+    title(t('keyBar')), row(btn(t('editKeys'), () => open(barEditor))),
     title(t('language')), choice('lang', [['auto', t('system')], ['zh', '中文'], ['en', 'English']], buildBar),
     title(t('mode')), choice('mode', [['pad', t('touchpad')], ['direct', t('direct')]]),
     title(t('speed')), slider('speed', t('pointer')), slider('scroll', t('scrolling')),

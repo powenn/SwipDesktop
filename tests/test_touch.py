@@ -1,8 +1,6 @@
 """Simulates fingers and keys and compares them with the X events the desktop receives."""
-import os, subprocess, sys, time
-from browser import Browser, X_ENV, check, finish, wait
-
-LOGGER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xlog.py')
+import time
+from browser import Browser, check, finish, wait, watch
 
 # WebDriver only delivers one finger in headless Firefox, so touches are made in the page.
 TOUCH = """
@@ -26,21 +24,7 @@ with Browser() as b:
     b.resize(450, 850)
     check('connects', b.load())
     check('desktop takes the shape of the screen', wait(lambda: abs(b.state()['fw'] * b.state()['fit'] - b.js('return innerWidth')) < 3, 8), b.state())
-    log = subprocess.Popen([sys.executable, '-I', LOGGER, '100'], env=X_ENV, stdout=subprocess.PIPE, text=True)
-    log.stdout.readline()
-    os.set_blocking(log.stdout.fileno(), False)
-
-    def events():
-        """Buttons and keys since the last call, for example ['BD1', 'BU1', 'KDc']."""
-        time.sleep(.7)
-        found = []
-        while line := log.stdout.readline():
-            f = line.split()
-            if f[0] in ('BD', 'BU'):
-                found.append(f[0] + f[3])
-            elif f[0] in ('KD', 'KU'):
-                found.append(f[0] + f[1])
-        return found
+    log, events = watch()
 
     def touch(*paths, steps=12, hold=30, gap=16):
         b.js(TOUCH, paths, steps, hold, gap)

@@ -1,62 +1,65 @@
-# 桌面環境設定
+# How the desktop is set up
 
-前半是 SwipDesktop 本身的設定，`install.sh` 會處理。後半是目前這台 Kali 容器另外做的設定，重建容器時照著做。
+English | [繁體中文](desktop.zh-TW.md)
 
-## SwipDesktop
+Normally you just run `install.sh` and never need this page. It is here for when you want to know what the installer did, change the desktop, or rebuild the same Kali container.
 
-### 套件
+Everything below was done in a Kali container in SwipTerm. Other distributions have not been tried. On those you will have to find the matching package names yourself, and probably a different theme.
 
-| 套件 | 用途 |
-|---|---|
-| `xfce4`、`xfce4-terminal` | 桌面和終端機 |
-| `tigervnc-standalone-server`、`tigervnc-tools` | 虛擬螢幕和 VNC 密碼 |
-| `websockify` | 把 VNC 接到網頁 |
-| `devilspie2` | 視窗開啟時自動放大 |
-| `kali-themes-common` | Kali 主題、圖示、桌布 |
-| `fonts-cantarell`、`fonts-firacode`、`fonts-noto-cjk` | 介面、終端機、中文字型 |
+## Packages
 
-全部用 `--no-install-recommends` 安裝，避免帶入登入畫面和網路管理程式。
+    sudo apt install --no-install-recommends \
+      xfce4 xfce4-terminal dbus xauth curl openssl \
+      tigervnc-standalone-server tigervnc-tools websockify devilspie2 \
+      fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode
 
-### 啟動流程
+Keep `--no-install-recommends`. Without it apt also installs a login screen and NetworkManager, which can break the container's network.
 
-1. `swipdesktop start` 產生新密碼，用 systemd 執行 `lib/session.sh`，服務名稱是 `SwipDesktop`。
-2. `Xtigervnc` 開虛擬螢幕 `:11`，VNC 在 5911 埠。
-3. `websockify` 在 6080 埠提供網頁。
-4. 啟動 `xfconfd`，再執行 `~/.xsession` 開 XFCE。
+Do not install `kali-themes`, `kali-defaults` or `kali-desktop-xfce`. The first two change the xrdp configuration and the last one brings in LightDM and NetworkManager. `kali-themes-common` is enough for the looks.
 
-全部只聽 127.0.0.1。`swipdesktop share` 才會另外在 6443 埠開 HTTPS 給其他裝置。
+## What happens at start
 
-### XFCE 設定
+`swipdesktop start` makes a new password and has systemd run `lib/session.sh`. That opens an invisible screen, `:11`, with TigerVNC, starts `lib/server.py` to serve the page, and then runs `~/.xsession` to bring up XFCE.
 
-範本在 `config/xfconf/`，第一次啟動時複製到 `~/.config/SwipDesktop/xdg/`，之後改的都存在那裡。`swipdesktop stop` 之後執行 `swipdesktop reset`，下次啟動就會回到範本。
+VNC uses port 5911 and the page uses 6080. Both can only be reached from the same machine.
 
-`~/.config/xfce4` 裡的設定值不受影響，所以 RDP 桌面可以有自己的外觀。面板的啟動圖示例外，兩邊都放在 `~/.config/xfce4/panel`，網頁桌面用編號 102 到 104。
+If the desktop does not appear, look at `swipdesktop log`.
 
-- 關閉視窗合成效果，減少重繪
-- 只有一個面板和一個工作區
-- 檔案管理員和桌面圖示點一下就開
-- 選單用的快速鍵：Super+1 終端機、Super+2 檔案、Super+3 Firefox、Super+4 所有程式
+## Changing the looks
 
-視窗規則在 `config/devilspie2/maximize.lua`：一般視窗開啟時放大，還原後不超出螢幕，對話框不動。
+Change things on the desktop itself, as in any XFCE. The settings are kept in `~/.config/SwipDesktop/xdg` and leave `~/.config/xfce4` alone, so an RDP desktop keeps its own look. Only the program icons on the panel are shared.
 
-### 踩過的坑
+To go back to the original settings:
 
-- `startxfce4` 會把 `XDG_CONFIG_HOME` 改回 `~/.config`，所以要先自己啟動 `xfconfd`。
-- 連續輸入大寫或符號會觸發相黏鍵，用 `Xtigervnc -accessx` 關掉。
-- 網頁的位址每次啟動都不同，避免瀏覽器混用新舊檔案。
+    swipdesktop stop
+    swipdesktop reset
+    swipdesktop start
 
-## 這台 Kali 另外的設定
+The originals are in `config/xfconf`. Transparency and window shadows are off to save CPU. Windows open maximized because of the rule in `config/devilspie2/maximize.lua`.
 
-### 不要安裝
+Terminal, Files, Firefox and All apps in the menu simply send Super+1 to Super+4. To open something else, change the keyboard shortcuts in XFCE.
 
-| 套件 | 原因 |
-|---|---|
-| `kali-themes`、`kali-defaults` | 會換掉 `/etc/xrdp/xrdp.ini` |
-| `kali-desktop-xfce` | 會帶入 LightDM 和 NetworkManager |
-| `lightdm` | 容器沒有螢幕，開機時會嘗試啟動登入畫面 |
-| `network-manager` | 可能和容器原本的網路設定衝突 |
+## The Kali prompt
 
-### RDP
+The two-line prompt comes from `kali-defaults`. Take the files out of the package instead of installing it:
+
+    sudo apt install --no-install-recommends zsh zsh-autosuggestions zsh-syntax-highlighting bash-completion
+    cd "$(mktemp -d)"
+    apt-get download kali-defaults
+    dpkg-deb -x kali-defaults_*.deb x
+    cp ~/.bashrc ~/.bashrc.bak
+    cp x/usr/share/kali-defaults/etc/skel/.bashrc ~/.bashrc
+    cp x/etc/skel/.zshrc x/etc/skel/.zprofile ~/
+
+`john` and a few others live in `/usr/sbin`, which is not in a normal user's `PATH`. Add it:
+
+    echo 'PATH="$PATH:/usr/sbin"' | tee -a ~/.bashrc >> ~/.zshrc
+
+To make zsh your default shell, run `chsh -s /usr/bin/zsh`.
+
+## RDP as well
+
+SwipDesktop does not need RDP. If you also want to connect with Windows App:
 
     sudo apt install --no-install-recommends xrdp xorgxrdp
     sudo sed -i 's#^port=3389$#port=tcp://.:3389#' /etc/xrdp/xrdp.ini
@@ -65,33 +68,15 @@
     sudo systemctl enable --now xrdp-sesman xrdp
     swipterm port forward 3389
 
-`tcp://.:3389` 表示只聽本機，由 SwipTerm 轉發。
+The first `sed` makes xrdp accept local connections only.
 
-`~/.xsession` 的內容如下，記得 `chmod 755`。SwipTerm 的 Wayland 只有剪貼簿，不取消 `WAYLAND_DISPLAY` 的話程式會開不起來。
+SwipTerm sets `WAYLAND_DISPLAY`, but its Wayland only exchanges the clipboard, and programs that try to open a window there fail. So `~/.xsession` has to unset it first:
 
     #!/bin/sh
     unset WAYLAND_DISPLAY
     export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11
     exec startxfce4
 
-連線時用 `kali` 帳號和它的 Linux 密碼。不要和 SwipDesktop 同時開，記憶體不夠。
+Then run `chmod 755 ~/.xsession`. Log in with your normal Linux user and password.
 
-RDP 桌面的主題在登入後從「設定 → 外觀」選 Kali-Dark 和 Flat-Remix-Blue-Dark，「視窗管理員」也選 Kali-Dark。
-
-### 終端機
-
-提示字元的設定在 `kali-defaults` 套件裡。只解壓縮取用，不安裝：
-
-    sudo apt install --no-install-recommends zsh zsh-autosuggestions zsh-syntax-highlighting bash-completion
-    cd "$(mktemp -d)" && apt-get download kali-defaults && dpkg-deb -x kali-defaults_*.deb x
-    cp ~/.bashrc ~/.bashrc.bak
-    cp x/usr/share/kali-defaults/etc/skel/.bashrc ~/.bashrc
-    cp x/etc/skel/.zshrc x/etc/skel/.zprofile ~/
-    printf '\nPATH="$PATH:/usr/sbin"\n' | tee -a ~/.bashrc >> ~/.zshrc
-
-最後一行是為了 `john` 這類放在 `/usr/sbin` 的程式。登入用的 shell 還是 bash，要換成 zsh 就執行 `chsh -s /usr/bin/zsh`。
-
-### 其他
-
-- `firefox-esr`、`firefox-esr-l10n-zh-tw`
-- `gh` 從 GitHub 官方下載，Kali 的套件庫沒有
+Do not run RDP and SwipDesktop at the same time. The phone does not have the memory for two desktops.

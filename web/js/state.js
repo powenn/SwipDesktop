@@ -27,9 +27,51 @@ const BASE = touch ? 1.4 : 1;
 export const SIZE = { min: 50, max: 150 };
 export const density = () => BASE * 100 / S.size;
 
-export const S = { lang: 'auto', mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, dot: [.97, .97] };
+const params = new URLSearchParams(location.hash.slice(1));
+export const password = params.get('password') || '';
+const browserOnly = params.has('local');   // the tests leave the saved settings alone
+
+export const S = {
+  lang: 'auto', keys: null,   // the same on every device; keys: null means the usual ones
+  mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, dot: [.97, .97],
+};
+
+// Settings are kept where SwipDesktop is installed (see lib/server.py), one set for touch screens
+// and one for computers. The browser's own copy is used until the answer arrives.
+const SHARED = ['lang', 'keys'];
+const KIND = touch ? 'touch' : 'computer';
 try { Object.assign(S, JSON.parse(localStorage.SwipDesktop || '{}')); } catch {}
+
+const api = options => fetch('/api/settings', { ...options, headers: { 'X-Password': password } });
+let unsaved = {}, timer = 0;
 export function set(key, value) {
   S[key] = value;
   try { localStorage.SwipDesktop = JSON.stringify(S); } catch {}
+  if (browserOnly) return;
+  (unsaved[SHARED.includes(key) ? 'all' : KIND] ??= {})[key] = value;
+  clearTimeout(timer);
+  timer = setTimeout(save, 600);
+}
+async function save() {
+  clearTimeout(timer);
+  const now = unsaved;
+  if (!Object.keys(now).length) return;
+  unsaved = {};
+  try {
+    if (!(await api({ method: 'PUT', body: JSON.stringify(now), keepalive: true })).ok) throw 0;
+  } catch {   // goes along with the next change
+    for (const part in now) unsaved[part] = { ...now[part], ...unsaved[part] };
+  }
+}
+addEventListener('pagehide', save);
+
+export async function loadSettings() {
+  if (browserOnly) return;
+  try {
+    const answer = await api();
+    if (!answer.ok) return;
+    const saved = await answer.json();
+    Object.assign(S, saved.all, saved[KIND], unsaved.all, unsaved[KIND]);
+    localStorage.SwipDesktop = JSON.stringify(S);
+  } catch {}
 }

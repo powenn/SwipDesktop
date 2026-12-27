@@ -1,12 +1,13 @@
-import { $, D, S } from './state.js';
+import { $, D, S, loadSettings } from './state.js';
 import { buildBar } from './bar.js';
-import { fitWindow } from './view.js';
+import { fitWindow, layout, wantSize } from './view.js';
 import { connect } from './connection.js';
 import './gestures.js';
 
 buildBar();
 fitWindow();
 connect();
+loadSettings().then(() => { buildBar(); layout(); wantSize(); });
 
 // Used by the tests.
 window.touchState = () => ({

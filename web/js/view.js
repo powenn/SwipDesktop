@@ -15,7 +15,11 @@ export function wantSize() {
 // The key bar floats over the desktop. Only while typing does the desktop end above it,
 // so that the last lines of a terminal stay visible.
 const covered = () => $('bar').offsetHeight;   // 0 when hidden
-const room = () => view.clientHeight - (D.keyboard ? covered() : 0);
+// On a phone held sideways too little would be left. There the desktop keeps its size and the
+// view shows the part around the pointer.
+let fullHeight = 0, lastWidth = 0, idleHeight = 0;
+const sideways = () => D.keyboard && fullHeight < 500 && innerWidth > fullHeight && idleHeight > 0;
+const room = () => sideways() ? idleHeight : view.clientHeight - (D.keyboard ? covered() : 0);
 
 const wanted = () => [view.clientWidth, room()].map(n => Math.round(n * density() / 2) * 2);
 // With several devices connected, the desktop follows the one being used.
@@ -41,7 +45,7 @@ export function layout(follow = S.mode === 'pad') {
   const s = scale(), w = D.w * s, h = D.h * s;
   if (follow) {
     // Zoomed in, keep the pointer well inside the view; otherwise only clear of the bar.
-    const mx = D.zoom > 1 ? vw * .2 : 0, my = D.zoom > 1 ? vh * .2 : 16;
+    const mx = D.zoom > 1 ? vw * .2 : 0, my = sideways() ? bottom / 3 : D.zoom > 1 ? vh * .2 : 16;
     D.px = clamp(D.px, mx - D.x * s, vw - mx - D.x * s);
     D.py = clamp(D.py, my - D.y * s, bottom - my - D.y * s);
   }
@@ -108,7 +112,6 @@ export function clickRing(right) {
 }
 
 // Follow the visual viewport: iOS shrinks it when the keyboard opens.
-let fullHeight = 0, lastWidth = 0;
 export function fitWindow() {
   const v = window.visualViewport, h = v ? v.height : innerHeight, top = v ? v.offsetTop : 0;
   if (innerWidth !== lastWidth) {
@@ -116,6 +119,7 @@ export function fitWindow() {
     fullHeight = h;
   }
   fullHeight = Math.max(fullHeight, h);
+  const before = D.keyboard;
   D.keyboard = document.activeElement === txt && fullHeight - h > 120;
   document.body.classList.toggle('kb', D.keyboard);
   for (const e of [$('app'), $('shade')]) {
@@ -124,7 +128,9 @@ export function fitWindow() {
     e.style.bottom = 'auto';
   }
   scrollTo(0, 0);
-  layout();
+  if (!D.keyboard) idleHeight = view.clientHeight;
+  if (D.keyboard && !before && sideways()) layout(true);
+  else layout();
   wantSize();
 }
 (window.visualViewport || window).addEventListener('resize', fitWindow);

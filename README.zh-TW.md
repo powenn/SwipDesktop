@@ -4,11 +4,19 @@
 
 在 SwipTerm 裡使用的 Linux 桌面。SwipDesktop 在 SwipTerm 的 Linux 環境裡啟動 XFCE，再用 SwipTerm 內建的網頁顯示出來。手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
 
+<p>
+  <img src="docs/images/terminal.png" width="30%" alt="Kali 終端機和按鍵列">
+  <img src="docs/images/menu.zh-TW.png" width="30%" alt="選單">
+  <img src="docs/images/keys.zh-TW.png" width="30%" alt="編輯按鍵列">
+</p>
+
 會做這個，是因為在 iPhone 上切到另一個 RDP App 時，SwipTerm 常被系統終止，桌面也跟著消失。放在 SwipTerm 自己的網頁裡，就不用切換 App。
 
 ## 安裝
 
-在 SwipTerm 的終端機裡執行。容器要是 Debian 或 Kali，並且有 systemd 和 sudo。目前只在 Kali 上測過。
+在 SwipTerm 的終端機裡執行。容器要有 systemd 和 sudo。
+
+目前用 Kali 測試，其他發行版還沒試過，要自行安裝對應的套件和主題。需要哪些東西寫在 [docs/desktop.zh-TW.md](docs/desktop.zh-TW.md)。
 
     gh repo clone powenn/SwipDesktop
     cd SwipDesktop
@@ -56,6 +64,14 @@
 
 SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
 
+## 自訂按鍵
+
+「☰ → 編輯按鍵列」可以決定要放哪些鍵：拖動排序，點一下移除。也能加 Ctrl+C 這類組合鍵，或是按一下打出整段指令的文字鍵。
+
+## 傳檔案
+
+「☰ → 傳檔案進來」會把裝置上的檔案放進桌面的 Downloads 資料夾。反過來要存到手機，在檔案管理員對檔案按右鍵，選「傳送到 → 手機」。
+
 ## 語言
 
 介面有中文和英文，預設跟隨系統：系統是中文就顯示中文，其他語言顯示英文。可以在設定裡改。
@@ -70,7 +86,7 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
 
 - 沒有聲音。
 - 桌面和手機的剪貼簿要從選單手動交換。
-- 同時間只適合一個裝置使用，因為桌面大小會跟著最後連上的螢幕改變。
+- 可以多個裝置同時連線，但共用同一個桌面和游標，桌面大小跟著正在操作的裝置。
 - iPhone 鎖定或切走 App 太久，桌面還是會中斷。
 
 ## 目錄
@@ -78,8 +94,9 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
     install.sh        安裝
     bin/swipdesktop   啟動、停止、分享
     web/              操作頁面；vendor/novnc 是 noVNC 1.6.0
-    lib/              桌面啟動腳本，由 systemd 執行
+    lib/              桌面啟動腳本和網頁伺服器，由 systemd 執行
     config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
+    share/            檔案管理員的「傳送到」項目
     completions/      bash 的 Tab 補全
     docs/             桌面環境的設定說明
     tests/            用無頭 Firefox 跑的測試

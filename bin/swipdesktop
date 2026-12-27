@@ -47,8 +47,8 @@ share)  # let other devices on the same network in, over HTTPS, until "share off
       -subj "/CN=SwipDesktop" -keyout "$C/key.pem" -out "$C/cert.pem" 2>/dev/null) || exit 1
   fi
   systemctl is-active -q $UNIT-share || sudo systemd-run -q --collect --unit=$UNIT-share \
-    --uid="$(id -u)" --gid="$(id -g)" -p BindsTo=$UNIT.service -p After=$UNIT.service \
-    websockify --ssl-only --cert "$C/cert.pem" --key "$C/key.pem" --web /run/SwipDesktop/www 0.0.0.0:$SHARE 127.0.0.1:$VNC || exit 1
+    --uid="$(id -u)" --gid="$(id -g)" -E HOME="$HOME" -p BindsTo=$UNIT.service -p After=$UNIT.service \
+    "$ROOT/lib/server.py" /run/SwipDesktop/www "$C" 0.0.0.0:$SHARE $VNC "$C/cert.pem" "$C/key.pem" || exit 1
   # it takes a few seconds to listen; do not hand out a link that fails
   ok=; for _ in $(seq 80); do
     curl -sk -o /dev/null "https://127.0.0.1:$SHARE/$(cat "$C/address")/" && { ok=1; break; }; sleep .25; done

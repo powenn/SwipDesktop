@@ -46,3 +46,9 @@ button{font:inherit;color:inherit;border:0;touch-action:manipulation}
 #unbar{display:none;position:absolute;touch-action:none;width:46px;height:46px;border-radius:50%;background:#313949b0}
 .nobar #unbar{display:block}
 .nobar #bar{display:none}
+#sheet input[type=text],#sheet select{width:100%;min-width:0;height:48px;padding:0 10px;border-radius:10px;border:1px solid #465068;background:#0f1218;color:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+#sheet input[type=checkbox]{width:22px;height:22px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#sheet .chips button{min-width:46px;min-height:42px;padding:4px 10px}
+#sheet .sort button{touch-action:none}
+#sheet .chips .held{background:#2f6fed;transform:scale(1.12)}

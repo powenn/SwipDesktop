@@ -1,13 +1,12 @@
 // The VNC connection, with automatic retries.
 import RFB from '../vendor/novnc/core/rfb.js';
-import { $, D } from './state.js';
+import { $, D, password } from './state.js';
 import { layout, resized, drawCursor, wantSize } from './view.js';
 import { sendNow } from './pointer.js';
 import { cancelGesture } from './gestures.js';
 import { message, toast } from './messages.js';
 import { t } from './i18n.js';
 
-const password = new URLSearchParams(location.hash.slice(1)).get('password') || '';
 const TRIES = 6;
 let failures = 0, timer = 0, denied = false;
 

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Phone
+Name[zh_TW]=手機
+Name[zh_CN]=手机
+Icon=phone
+Exec=swipterm save %F
+TryExec=swipterm
