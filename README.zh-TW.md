@@ -5,7 +5,7 @@
 在 SwipTerm 裡使用的 Linux 桌面。SwipDesktop 在 SwipTerm 的 Linux 環境裡啟動 XFCE，再用 SwipTerm 內建的網頁顯示出來。手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
 
 <p>
-  <img src="docs/images/iphone.png" width="24%" alt="在 iPhone 的 SwipTerm 裡使用 SwipDesktop">
+  <img src="docs/images/iphone.png" width="18%" alt="在 iPhone 的 SwipTerm 裡使用 SwipDesktop">
   <img src="docs/images/terminal.png" width="24%" alt="Kali 終端機和按鍵列">
   <img src="docs/images/menu.zh-TW.png" width="24%" alt="選單">
   <img src="docs/images/keys.zh-TW.png" width="24%" alt="編輯按鍵列">
