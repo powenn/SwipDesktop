@@ -5,6 +5,7 @@ import { layout, resized, drawCursor, wantSize } from './view.js';
 import { sendNow } from './pointer.js';
 import { cancelGesture } from './gestures.js';
 import { message, toast } from './messages.js';
+import { t } from './i18n.js';
 
 const password = new URLSearchParams(location.hash.slice(1)).get('password') || '';
 const TRIES = 6;
@@ -13,7 +14,7 @@ let failures = 0, timer = 0, denied = false;
 export function connect() {
   clearTimeout(timer);
   if (D.rfb || denied) return;
-  message(failures ? '重新連線中…' : '連線中…');
+  message(t(failures ? 'reconnecting' : 'connecting'));
   $('stage').textContent = '';
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const rfb = D.rfb = new RFB($('stage'), `${scheme}://${location.host}/websockify`, { credentials: { password } });
@@ -31,6 +32,7 @@ export function connect() {
     D.live = true;
     failures = 0;
     message();
+    waitForPicture(rfb);
     layout();
     sendNow();   // claim the pointer, or the server paints a second cursor into the picture
     wantSize();
@@ -40,19 +42,37 @@ export function connect() {
   rfb.addEventListener('credentialsrequired', () => { denied = true; rfb.disconnect(); });
   rfb.addEventListener('clipboard', e => {
     D.clip = e.detail.text;
-    if (D.clip) toast('桌面已複製文字，可從選單「剪貼簿」取用');
+    if (D.clip) toast(t('copied'));
   });
   rfb.addEventListener('disconnect', onDisconnect);
+}
+
+// Right after starting, the screen is black until XFCE draws something. Say so.
+function waitForPicture(rfb) {
+  const began = Date.now();
+  const look = () => {
+    if (D.rfb !== rfb || !D.live) return;
+    if (Date.now() - began > 60000 || hasPicture($('stage').querySelector('canvas'))) return message();
+    if (Date.now() - began > 700) message(t('starting'));
+    setTimeout(look, 350);
+  };
+  look();
+}
+function hasPicture(canvas) {
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let i = 0; i < pixels.length; i += 4 * 97)
+    if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 60) return true;
+  return false;
 }
 
 function onDisconnect() {
   D.rfb = null;
   D.live = false;
   cancelGesture();
-  if (denied) return message('這個網頁的密碼已失效。\n請在終端機執行 swipdesktop open');
+  if (denied) return message(t('badPassword'));
   if (document.hidden) return;
-  if (++failures > TRIES) return message('連不上桌面。\n請在終端機執行 swipdesktop start', '再試一次', reconnect);
-  message('連線中斷，重新連線中…');
+  if (++failures > TRIES) return message(t('unreachable'), t('retry'), reconnect);
+  message(t('reconnecting'));
   timer = setTimeout(connect, Math.min(500 * 2 ** failures, 5000));
 }
 

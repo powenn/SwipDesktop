@@ -1,6 +1,6 @@
 // Where and how large the desktop is drawn, and the pointer picture on top of it.
 import RFB from '../vendor/novnc/core/rfb.js';
-import { $, clamp, el, scale, D, S } from './state.js';
+import { $, clamp, el, scale, density, D, S } from './state.js';
 import { sendSoon } from './pointer.js';
 
 const view = $('view'), stage = $('stage'), cur = $('cur'), txt = $('txt');
@@ -18,8 +18,8 @@ function applySize() {
     if (++tries < 20) timer = setTimeout(applySize, 250);
     return;
   }
-  const w = Math.round(view.clientWidth * S.density / 2) * 2;
-  const h = Math.round(view.clientHeight * S.density / 2) * 2;
+  const w = Math.round(view.clientWidth * density() / 2) * 2;
+  const h = Math.round(view.clientHeight * density() / 2) * 2;
   if (w < 200 || h < 160 || (w === D.w && h === D.h)) return;
   RFB.messages.setDesktopSize(D.rfb._sock, w, h, D.rfb._screenID, D.rfb._screenFlags);
 }

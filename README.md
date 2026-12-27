@@ -6,7 +6,7 @@ A Linux desktop for use inside SwipTerm. SwipDesktop starts XFCE in SwipTerm's L
 
 It exists because switching from SwipTerm to a separate RDP app on an iPhone often gets SwipTerm killed, and the desktop goes with it. Keeping the desktop in SwipTerm's own web view means you never have to switch apps.
 
-The interface is in Traditional Chinese.
+The interface is in English or Traditional Chinese. It follows the system language, and you can change it in the settings.
 
 ## Install
 
@@ -16,7 +16,7 @@ Run this in the SwipTerm terminal. The container needs to be Debian or Kali, wit
     cd SwipDesktop
     ./install.sh
 
-`install.sh` installs the packages it needs and links `swipdesktop` into `~/.local/bin`. It does not remove packages or change an existing `~/.xsession`. If you move the project folder, run it again.
+`install.sh` installs the packages it needs and links `swipdesktop` into `~/.local/bin`. It also sets up tab completion for bash. It does not remove packages or change an existing `~/.xsession`. If you move the project folder, run it again.
 
 To update:
 
@@ -37,7 +37,7 @@ To update:
 
 `start` and `open` use the `swipterm` command to forward the port and open the page, so run them inside SwipTerm.
 
-The screen stays black for a while after starting. On an iPhone without JIT, XFCE takes about 20 seconds to appear.
+On an iPhone without JIT, XFCE takes about 20 seconds to appear after starting.
 
 ## Gestures
 
@@ -50,7 +50,13 @@ The screen stays black for a while after starting. On an iPhone without JIT, XFC
 | Pinch | Zoom; you can drag the view at the same time |
 | Hold, then slide | Drag |
 
-If you would rather tap things directly, open ☰ → 設定 (Settings) and choose 直接點 (direct).
+If you would rather tap things directly, open ☰ → Settings and choose Direct.
+
+## Fitting more on the screen
+
+Set the display size in ☰ → Settings, from 50% to 150%. At 50% the screen holds about four times as much as at 100%. ☰ → Hide keys removes the key bar; the round button in the corner brings it back.
+
+SwipTerm's title bar and toolbar cannot be hidden from the page.
 
 ## Security
 
@@ -72,6 +78,8 @@ If you would rather tap things directly, open ☰ → 設定 (Settings) and choo
     web/              the page; vendor/novnc is noVNC 1.6.0
     lib/              desktop startup script, run by systemd
     config/           XFCE settings for this desktop, separate from your normal ones
+    completions/      tab completion for bash
+    docs/             how the desktop is set up (in Chinese)
     tests/            tests that use headless Firefox
 
 `web/vendor/novnc` comes from [noVNC](https://github.com/novnc/noVNC). Its license is in the same folder.

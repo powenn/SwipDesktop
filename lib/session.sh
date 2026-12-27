@@ -11,7 +11,10 @@ Xtigervnc ":$display" -geometry "$geometry" -depth 24 -localhost -rfbport "$vnc"
   -SecurityTypes VncAuth -PasswordFile "$conf/passwd" -auth "$XAUTHORITY" -nolisten tcp \
   -FrameRate 30 -accessx -desktop SwipDesktop &
 for _ in $(seq 100); do [ -S "/tmp/.X11-unix/X$display" ] && break; sleep .1; done
-websockify --web "$root/web" "127.0.0.1:$port" "127.0.0.1:$vnc" &
+# A new address for every start, so a browser never mixes cached files from an older version.
+www=$XDG_RUNTIME_DIR/www
+mkdir -p "$www" && ln -sfn "$root/web" "$www/$(cat "$conf/address")"
+websockify --web "$www" "127.0.0.1:$port" "127.0.0.1:$vnc" &
 export DISPLAY=:$display
 
 # Start the settings daemon ourselves with private XFCE settings; startxfce4 would

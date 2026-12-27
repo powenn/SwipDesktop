@@ -39,3 +39,10 @@ button{font:inherit;color:inherit;border:0;touch-action:manipulation}
 #sheet textarea{width:100%;height:110px;padding:10px;border-radius:10px;border:1px solid #465068;background:#0f1218;color:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:0;line-height:1.4}
 #sheet dt{color:#9db9ff}#sheet dd{margin:0}
+#sheet p{margin:4px 2px 0;font-size:13px;color:#9aa7bf}
+.size{display:flex;align-items:center;gap:8px}
+.size button{flex:0 0 48px;font-size:20px}
+.value{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums}
+#unbar{display:none;position:absolute;touch-action:none;width:46px;height:46px;border-radius:50%;background:#313949b0}
+.nobar #unbar{display:block}
+.nobar #bar{display:none}

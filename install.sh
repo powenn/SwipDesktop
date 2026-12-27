@@ -22,6 +22,8 @@ fi
 
 mkdir -p ~/.local/bin
 ln -sfn "$PWD/bin/swipdesktop" ~/.local/bin/swipdesktop
+mkdir -p ~/.local/share/bash-completion/completions
+ln -sfn "$PWD/completions/swipdesktop.bash" ~/.local/share/bash-completion/completions/swipdesktop
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) echo "Done. Start it with: swipdesktop start" ;;
   *) echo "Done. Open a new terminal, then run: swipdesktop start" ;;

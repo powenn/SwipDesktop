@@ -73,13 +73,32 @@ with Browser() as b:
         new = b.state()
         check('move mode drags the view', e == [] and new['px'] < old['px'] and new['py'] < old['py'], (e, old, new))
         check('move mode ignores taps', touch(still(200, 300), steps=0) == [])
-        b.menu('原始大小')
+        b.menu('取消放大')
         s = b.state()
-        check('original size resets the view', s['zoom'] == 1 and not s['moving'], s)
+        check('reset zoom', s['zoom'] == 1 and not s['moving'], s)
+        width = s['fw']
+        for _ in range(5):
+            b.menu('內容多一點')
+        check('display size 50% fits twice the width', wait(lambda: abs(b.state()['fw'] - 2 * width) < 8, 6), b.state())
+        b.menu('隱藏按鍵列')
+        spot = "const r = document.getElementById('unbar').getBoundingClientRect(); return [r.left, r.top, r.width]"
+        x, y, size = b.js(spot)
+        b.js("""const d = document.getElementById('unbar'), [x, y] = arguments;
+            const fire = (t, x, y) => d.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+            fire('pointerdown', x + 20, y + 20); fire('pointermove', 120, 300); fire('pointerup', 120, 300); d.click();""", x, y)
+        left, top, _ = b.js(spot)
+        check('round button can be dragged', size > 0 and abs(left - 100) < 2 and abs(top - 280) < 2, (x, y, left, top))
+        b.js("const d = document.getElementById('unbar'); d.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: 110, clientY: 290 })); d.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, clientX: 110, clientY: 290 })); d.click()")
+        check('and a tap brings the keys back', b.js("return document.getElementById('bar').offsetHeight") > 0)
+        b.js("localStorage.removeItem('SwipDesktop'); location.reload()")
+        time.sleep(1)
+        wait(lambda: b.state().get('live'))
+        check('other system languages get English', b.js("return document.documentElement.lang") == 'en' and 'Right' in b.js("return document.getElementById('bar').textContent"))
+        b.load()
 
-        b.js("localStorage.SwipDesktop = JSON.stringify({ mode: 'direct' })")
+        b.js("localStorage.SwipDesktop = JSON.stringify({ mode: 'direct', lang: 'zh' })")
         b.js('location.reload()')
-        wait(lambda: b.state().get('live') and b.state()['mode'] == 'direct')
+        wait(lambda: (s := b.state()).get('live') and s['mode'] == 'direct')
         b.js("document.getElementById('shade').hidden = true")
         time.sleep(1.5)
         events()

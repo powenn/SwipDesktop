@@ -14,7 +14,7 @@
     cd SwipDesktop
     ./install.sh
 
-`install.sh` 會裝好需要的套件，並把 `swipdesktop` 連到 `~/.local/bin`。它不會移除現有套件，也不會改掉已經存在的 `~/.xsession`。專案目錄搬家後要重跑一次。
+`install.sh` 會裝好需要的套件，並把 `swipdesktop` 連到 `~/.local/bin`，bash 也能用 Tab 補全它的子指令。它不會移除現有套件，也不會改掉已經存在的 `~/.xsession`。專案目錄搬家後要重跑一次。
 
 更新：
 
@@ -35,7 +35,7 @@
 
 `start` 和 `open` 會用 `swipterm` 指令轉發連接埠並打開網頁，所以要在 SwipTerm 裡執行。
 
-剛啟動時畫面會黑一陣子。在沒有 JIT 的 iPhone 上，XFCE 大約要 20 秒才會出現。
+在沒有 JIT 的 iPhone 上，啟動後大約要 20 秒才會看到桌面。
 
 ## 手勢
 
@@ -49,6 +49,16 @@
 | 長按後滑動 | 拖曳 |
 
 不習慣觸控板的話，可以在「☰ → 設定」改成「直接點」，手指點哪裡就按哪裡。
+
+## 顯示更多內容
+
+在「☰ → 設定」調整顯示比例，範圍是 50% 到 150%。50% 時，畫面能放進的內容大約是 100% 的四倍。「☰ → 隱藏按鍵列」可以收起按鍵列，按角落的圓鈕叫回來。
+
+SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
+
+## 語言
+
+介面有中文和英文，預設跟隨系統：系統是中文就顯示中文，其他語言顯示英文。可以在設定裡改。
 
 ## 安全
 
@@ -70,6 +80,8 @@
     web/              操作頁面；vendor/novnc 是 noVNC 1.6.0
     lib/              桌面啟動腳本，由 systemd 執行
     config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
+    completions/      bash 的 Tab 補全
+    docs/             桌面環境的設定說明
     tests/            用無頭 Firefox 跑的測試
 
 `web/vendor/novnc` 來自 [noVNC](https://github.com/novnc/noVNC)，授權見同目錄的 `LICENSE`。

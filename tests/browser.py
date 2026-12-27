@@ -82,10 +82,14 @@ class Browser:
         return self.js('return window.touchState && touchState()') or {}
 
     def load(self, url=None):
-        url = url or 'http://localhost:6080/#password=' + open(CONF + '/secret').read()
+        read = lambda name: open(f'{CONF}/{name}').read().strip()
+        url = url or f"http://localhost:6080/{read('address')}/#password={read('secret')}"
         self.command('WebDriver:Navigate', url='about:blank')
         self.command('WebDriver:Navigate', url=url)
-        ok = wait(lambda: self.state().get('live'))
+        # the tests look for the Chinese labels
+        self.js("localStorage.SwipDesktop = JSON.stringify({ ...JSON.parse(localStorage.SwipDesktop || '{}'), lang: 'zh' }); location.reload()")
+        time.sleep(1)
+        ok = wait(lambda: self.state().get('live') and self.js("return document.getElementById('msg').hidden"), 40)
         self.js("document.getElementById('shade').hidden = true")
         return ok
 

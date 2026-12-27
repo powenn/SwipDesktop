@@ -22,7 +22,12 @@ export const D = {
 };
 export const scale = () => D.fit * D.zoom;
 
-export const S = { mode: 'pad', speed: 1, scroll: 1, natural: true, density: touch ? 1.4 : 1 };
+// size is a percentage: at 100 one screen pixel holds BASE desktop pixels, at 50 twice as many.
+const BASE = touch ? 1.4 : 1;
+export const SIZE = { min: 50, max: 150 };
+export const density = () => BASE * 100 / S.size;
+
+export const S = { lang: 'auto', mode: 'pad', speed: 1, scroll: 1, natural: true, size: 100, bar: true, dot: [.97, .97] };
 try { Object.assign(S, JSON.parse(localStorage.SwipDesktop || '{}')); } catch {}
 export function set(key, value) {
   S[key] = value;

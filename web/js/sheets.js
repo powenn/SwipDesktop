@@ -1,10 +1,11 @@
 // The panels that slide up: menu, clipboard, settings and help.
-import { $, el, touch, set, D, S } from './state.js';
+import { $, clamp, el, touch, set, SIZE, D, S } from './state.js';
 import { wantSize, zoomAt } from './view.js';
 import { combo, type } from './keyboard.js';
 import { toast } from './messages.js';
 import { reconnect } from './connection.js';
-import { setMoving } from './bar.js';
+import { setMoving, showBar, buildBar } from './bar.js';
+import { t } from './i18n.js';
 
 const shade = $('shade'), sheet = $('sheet');
 
@@ -25,24 +26,40 @@ const terms = rows => el('dl', {}, ...rows.flatMap(([a, b]) => [el('dt', { textC
 
 // The Super shortcuts are defined in config/xfconf/xfce4-keyboard-shortcuts.xml.
 const menu = () => [
-  title('開啟'), grid(
-    shortcut('終端機', 'Super', '1'), shortcut('檔案', 'Super', '2'),
-    shortcut('Firefox', 'Super', '3'), shortcut('所有程式', 'Super', '4')),
-  title('視窗'), grid(
-    shortcut('切換', 'Alt', 'Tab'), shortcut('放大／還原', 'Alt', 'F10'),
-    shortcut('顯示桌面', 'Ctrl', 'Alt', 'd'), shortcut('關閉', 'Alt', 'F4')),
-  title('畫面'), grid(
-    btn('放大', () => zoomAt(D.zoom * 1.3)), btn('縮小', () => zoomAt(D.zoom / 1.3)),
-    btn('原始大小', () => { zoomAt(1); setMoving(false); close(); }),
-    btn('移動畫面', () => { close(); setMoving(true); })),
-  title('編輯'), grid(
-    shortcut('複製', 'Ctrl', 'c'), shortcut('貼上', 'Ctrl', 'v'),
-    shortcut('全選', 'Ctrl', 'a'), shortcut('復原', 'Ctrl', 'z'),
-    shortcut('終端機複製', 'Ctrl', 'Shift', 'C'), shortcut('終端機貼上', 'Ctrl', 'Shift', 'V')),
-  title('工具'), grid(
-    btn('剪貼簿', () => open(clipboard)), btn('設定', () => open(settings)),
-    btn('手勢說明', openHelp), btn('重新連線', () => { close(); reconnect(); })),
+  title(t('open')), grid(
+    shortcut(t('terminal'), 'Super', '1'), shortcut(t('files'), 'Super', '2'),
+    shortcut('Firefox', 'Super', '3'), shortcut(t('apps'), 'Super', '4')),
+  title(t('windows')), grid(
+    shortcut(t('next'), 'Alt', 'Tab'), shortcut(t('maximize'), 'Alt', 'F10'),
+    shortcut(t('desktop'), 'Ctrl', 'Alt', 'd'), shortcut(t('close'), 'Alt', 'F4')),
+  title(`${t('view')} ${S.size}%`), grid(
+    btn(t('showMore'), () => { resize(S.size - 10); openMenu(); }),
+    btn(t('showLarger'), () => { resize(S.size + 10); openMenu(); }),
+    btn(t('moveView'), () => { close(); setMoving(true); }),
+    D.zoom > 1 ? btn(t('resetZoom'), () => { zoomAt(1); setMoving(false); close(); })
+      : btn(t('hideBar'), () => { close(); showBar(false); }),
+    ...canFullscreen ? [btn(t('fullscreen'), () => { close(); toggleFullscreen(); })] : []),
+  title(t('edit')), grid(
+    shortcut(t('copy'), 'Ctrl', 'c'), shortcut(t('paste'), 'Ctrl', 'v'),
+    shortcut(t('selectAll'), 'Ctrl', 'a'), shortcut(t('undo'), 'Ctrl', 'z'),
+    shortcut(t('termCopy'), 'Ctrl', 'Shift', 'C'), shortcut(t('termPaste'), 'Ctrl', 'Shift', 'V')),
+  title(t('tools')), grid(
+    btn(t('clipboard'), () => open(clipboard)), btn(t('settings'), () => open(settings)),
+    btn(t('gestures'), openHelp), btn(t('reconnect'), () => { close(); reconnect(); })),
 ];
+// iPhones usually refuse this; tablets and computers allow it.
+const page = document.documentElement;
+const canFullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+function toggleFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement)
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (page.requestFullscreen || page.webkitRequestFullscreen).call(page);
+}
+function resize(percent) {
+  set('size', clamp(percent, SIZE.min, SIZE.max));
+  zoomAt(1);
+  wantSize();
+}
 export const openMenu = () => open(menu);
 
 async function copyToPhone(field) {
@@ -56,24 +73,24 @@ async function copyToPhone(field) {
   }
 }
 function clipboard() {
-  const field = el('textarea', { value: D.clip, placeholder: '長按這裡貼上手機的文字，或在桌面複製後從這裡取用' });
+  const field = el('textarea', { value: D.clip, placeholder: t('clipHint') });
   return [
-    title('剪貼簿'), field,
+    title(t('clipboard')), field,
     row(
-      btn('放進桌面剪貼簿', () => {
+      btn(t('toDesktop'), () => {
         D.clip = field.value;
         D.rfb?.clipboardPasteFrom(D.clip);
         close();
-        toast('可以在桌面貼上了');
+        toast(t('ready'));
       }, 'main'),
-      btn('直接打進桌面', () => { close(); type(field.value, true); })),
+      btn(t('typeIt'), () => { close(); type(field.value, true); })),
     row(
-      btn('複製到手機', async () => {
+      btn(t('toPhone'), async () => {
         const ok = await copyToPhone(field);
-        toast(ok ? '已複製到手機' : '無法自動複製，請長按文字複製');
+        toast(t(ok ? 'phoneOk' : 'phoneFail'));
         if (ok) close();
       }),
-      btn('清空', () => { field.value = ''; field.focus(); })),
+      btn(t('clear'), () => { field.value = ''; field.focus(); })),
   ];
 }
 
@@ -90,37 +107,40 @@ function slider(name, text) {
   input.oninput = () => set(name, +input.value);
   return el('label', {}, text, input);
 }
+function sizeControl() {
+  const input = el('input', { type: 'range', min: SIZE.min, max: SIZE.max, step: 5 });
+  const label = el('span', { className: 'value' });
+  const show = () => { label.textContent = input.value + '%'; };
+  const apply = () => { resize(+input.value); show(); };
+  const step = d => () => { input.value = +input.value + d; apply(); };
+  input.value = S.size;
+  input.oninput = show;
+  input.onchange = apply;   // resizing the desktop is slow, so only when the finger lifts
+  show();
+  return el('div', { className: 'size' }, btn('−', step(-5)), input, btn('+', step(5)), label);
+}
 function settings() {
-  const sizes = touch ? [1.7, 1.4, 1.15, .95] : [1.25, 1, .8, .65];
   return [
-    title('操作模式'), choice('mode', [['pad', '觸控板'], ['direct', '直接點']]),
-    title('文字大小'), choice('density', sizes.map((v, i) => [v, ['小', '中', '大', '特大'][i]]), () => { zoomAt(1); wantSize(); }),
-    title('速度'), slider('speed', '游標'), slider('scroll', '捲動'),
-    title('捲動方向'), choice('natural', [[true, '跟著手指'], [false, '相反']]),
-    row(btn('完成', close, 'main')),
+    title(t('size')), sizeControl(), el('p', { textContent: t('sizeHint') }),
+    title(t('language')), choice('lang', [['auto', t('system')], ['zh', '中文'], ['en', 'English']], buildBar),
+    title(t('mode')), choice('mode', [['pad', t('touchpad')], ['direct', t('direct')]]),
+    title(t('speed')), slider('speed', t('pointer')), slider('scroll', t('scrolling')),
+    title(t('direction')), choice('natural', [[true, t('natural')], [false, t('reversed')]]),
+    row(btn(t('done'), close, 'main')),
   ];
 }
 
 function help() {
   const pad = S.mode === 'pad';
+  const lines = pairs => terms(pairs.map(pair => pair.map(name => name === 'Ctrl, Alt' ? name : t(name))));
   return [
-    title(`手勢（${pad ? '觸控板' : '直接點'}模式）`),
-    terms(pad ? [
-      ['一指滑動', '移動游標'], ['點一下', '左鍵；連點兩下是雙擊'], ['兩指點一下', '右鍵'], ['兩指滑動', '捲動'],
-      ['兩指開合', '縮放，可同時拖著畫面走'], ['長按後滑動', '拖曳或選取文字，游標會發亮'],
-    ] : [
-      ['點一下', '在手指的位置按左鍵'], ['長按', '右鍵'], ['一指滑動', '拖曳或選取文字'],
-      ['兩指滑動', '捲動；放大時是移動畫面'], ['兩指開合', '縮放'],
-    ]),
-    title('按鍵列'),
-    terms([['Ctrl、Alt', '按一次只用一次，按兩次鎖定'], ['移動', '一指拖動放大後的畫面'], ['左右滑', '還有更多按鍵']]),
-    row(btn('知道了', () => {
-      try { localStorage.SwipDesktopSeen = 1; } catch {}
-      close();
-    }, 'main')),
+    title(t(pad ? 'gesturesPad' : 'gesturesDirect')),
+    lines(pad
+      ? [['slide1', 'doMove'], ['tap', 'doClick'], ['tap2', 'doRight'], ['slide2', 'doScroll'], ['pinch', 'doZoom'], ['holdSlide', 'doDrag']]
+      : [['tap', 'doClickHere'], ['hold', 'doRight'], ['slide1', 'doDragHere'], ['slide2', 'doScrollPan'], ['pinch', 'doZoom']]),
+    title(t('keyBar')),
+    lines([['Ctrl, Alt', 'modsHelp'], ['move', 'moveHelp'], ['swipe', 'swipeHelp']]),
+    row(btn(t('gotIt'), close, 'main')),
   ];
 }
 export const openHelp = () => open(help);
-export function helpOnFirstVisit() {
-  try { if (touch && !localStorage.SwipDesktopSeen) openHelp(); } catch {}
-}

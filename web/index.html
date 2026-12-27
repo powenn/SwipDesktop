@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>SwipDesktop</title>
+<html lang="en"><head><meta charset="utf-8"><title>SwipDesktop</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="css/style.css"></head><body>
 <div id="app">
@@ -7,9 +7,10 @@
     <div id="stage"></div>
     <div id="cur"><svg id="arrow" viewBox="0 0 22 28"><path d="M1 1v21l5.500-5 3.800 9 4-1.700-3.800-8.800H18z" fill="#fff" stroke="#000" stroke-width="1.500"/></svg><canvas id="shape" hidden></canvas></div>
     <div id="pad"></div>
-    <textarea id="txt" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" tabindex="-1" aria-label="鍵盤輸入"></textarea>
+    <textarea id="txt" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" tabindex="-1"></textarea>
+    <button id="unbar" type="button">⌨</button>
     <div id="toast" role="status"></div>
-    <div id="msg"><span id="msgt">連線中…</span><button id="msgb" hidden></button></div>
+    <div id="msg"><span id="msgt"></span><button id="msgb" hidden></button></div>
   </div>
   <div id="bar"></div>
 </div>

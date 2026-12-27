@@ -16,6 +16,7 @@ start)
     mkdir -p "$XF"
     for f in "$ROOT"/config/xfconf/*.xml; do [ -e "$XF/${f##*/}" ] || cp "$f" "$XF/"; done
     tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$C/secret"
+    date +%s > "$C/address"
     tigervncpasswd -f < "$C/secret" > "$C/passwd"
     : > "$C/Xauthority"
     xauth -q -f "$C/Xauthority" add :$DPY . "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
@@ -27,14 +28,14 @@ start)
       -E SHELL="${SHELL:-/bin/bash}" -E XDG_RUNTIME_DIR=/run/SwipDesktop -E XAUTHORITY="$C/Xauthority" \
       "$ROOT/lib/session.sh" "$ROOT" "$C" $DPY $VNC $PORT "$geo" || exit 1
     ok=; for _ in $(seq 60); do
-      curl -s -o /dev/null http://127.0.0.1:$PORT/ && { ok=1; break; }; sleep .25; done
+      curl -s -o /dev/null "http://127.0.0.1:$PORT/$(cat "$C/address")/" && { ok=1; break; }; sleep .25; done
     [ -n "$ok" ] || { echo "The desktop did not start. Details: swipdesktop log"; exit 1; }
   fi
   swipterm port forward $PORT >/dev/null 2>&1
   [ -n "$NO_OPEN" ] || exec "$0" open ;;
 open)
   systemctl is-active -q $UNIT || { echo "Not running. Use: swipdesktop start"; exit 1; }
-  swipterm open "http://localhost:$PORT/#password=$(cat "$C/secret")" ;;
+  swipterm open "http://localhost:$PORT/$(cat "$C/address")/#password=$(cat "$C/secret")" ;;
 share)  # let other devices on the same network in, over HTTPS, until "share off" or "stop"
   if [ "$2" = off ]; then
     sudo systemctl stop $UNIT-share 2>/dev/null
@@ -47,10 +48,10 @@ share)  # let other devices on the same network in, over HTTPS, until "share off
   fi
   systemctl is-active -q $UNIT-share || sudo systemd-run -q --collect --unit=$UNIT-share \
     --uid="$(id -u)" --gid="$(id -g)" -p BindsTo=$UNIT.service -p After=$UNIT.service \
-    websockify --ssl-only --cert "$C/cert.pem" --key "$C/key.pem" --web "$ROOT/web" 0.0.0.0:$SHARE 127.0.0.1:$VNC || exit 1
+    websockify --ssl-only --cert "$C/cert.pem" --key "$C/key.pem" --web /run/SwipDesktop/www 0.0.0.0:$SHARE 127.0.0.1:$VNC || exit 1
   swipterm port forward $SHARE >/dev/null 2>&1
   echo "On the other device open (replace PHONE-IP with the phone's Wi-Fi address):"
-  echo "  https://PHONE-IP:$SHARE/#password=$(cat "$C/secret")"
+  echo "  https://PHONE-IP:$SHARE/$(cat "$C/address")/#password=$(cat "$C/secret")"
   echo "Anyone with this link can control the desktop. Turn it off with: swipdesktop share off" ;;
 stop)
   sudo systemctl stop $UNIT-share 2>/dev/null   # separate: a missing unit would cancel both
