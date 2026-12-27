@@ -1,12 +1,14 @@
 # SwipDesktop
 
-用手機瀏覽器操作 Linux 的 XFCE 桌面。畫面透過 VNC 傳到網頁，手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
+繁體中文 | [English](README.en.md)
 
-這是為了 iPhone 上的 SwipTerm 寫的。在 iPhone 上切到另一個 RDP App 時，SwipTerm 常被系統終止，桌面也跟著消失。SwipTerm 自己可以開網頁，所以把桌面放進網頁裡，就不用切換 App。
+在 SwipTerm 裡使用的 Linux 桌面。SwipDesktop 在 SwipTerm 的 Linux 環境裡啟動 XFCE，再用 SwipTerm 內建的網頁顯示出來。手指當觸控板用，下方有一排 Esc、Ctrl、方向鍵之類的按鍵。
+
+會做這個，是因為在 iPhone 上切到另一個 RDP App 時，SwipTerm 常被系統終止，桌面也跟著消失。放在 SwipTerm 自己的網頁裡，就不用切換 App。
 
 ## 安裝
 
-需要 Debian 或 Kali，以及 systemd 和 sudo。
+在 SwipTerm 的終端機裡執行。容器要是 Debian 或 Kali，並且有 systemd 和 sudo。目前只在 Kali 上測過。
 
     gh repo clone powenn/SwipDesktop
     cd SwipDesktop
@@ -31,7 +33,7 @@
     swipdesktop log          看紀錄
     swipdesktop reset        還原桌面設定
 
-`start` 和 `open` 會呼叫 SwipTerm 的 `swipterm` 指令。在別的環境請改用 `NO_OPEN=1 swipdesktop start`，再自己打開 `http://localhost:6080/#password=...`，密碼在 `~/.config/SwipDesktop/secret`。
+`start` 和 `open` 會用 `swipterm` 指令轉發連接埠並打開網頁，所以要在 SwipTerm 裡執行。
 
 剛啟動時畫面會黑一陣子。在沒有 JIT 的 iPhone 上，XFCE 大約要 20 秒才會出現。
 
