@@ -24,7 +24,7 @@ start)
       -p RuntimeDirectory=SwipDesktop -p RuntimeDirectoryMode=0700 -p WorkingDirectory="$HOME" \
       -p TimeoutStopSec=8 \
       -E HOME="$HOME" -E USER="$USER" -E LANG="${LANG:-C.UTF-8}" -E TZ="$TZ" -E PATH="$PATH" \
-      -E SHELL=/bin/bash -E XDG_RUNTIME_DIR=/run/SwipDesktop -E XAUTHORITY="$C/Xauthority" \
+      -E SHELL="${SHELL:-/bin/bash}" -E XDG_RUNTIME_DIR=/run/SwipDesktop -E XAUTHORITY="$C/Xauthority" \
       "$ROOT/lib/session.sh" "$ROOT" "$C" $DPY $VNC $PORT "$geo" || exit 1
     ok=; for _ in $(seq 60); do
       curl -s -o /dev/null http://127.0.0.1:$PORT/ && { ok=1; break; }; sleep .25; done
