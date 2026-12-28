@@ -11,7 +11,7 @@ Everything below was done in a Kali container in SwipTerm. What is different on 
     sudo apt install --no-install-recommends \
       xfce4 xfce4-terminal dbus xauth curl openssl \
       tigervnc-standalone-server tigervnc-tools websockify wmctrl qrencode \
-      fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode
+      fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode librsvg2-common
 
 Keep `--no-install-recommends`. Without it apt also installs a login screen and NetworkManager, which can break the container's network.
 

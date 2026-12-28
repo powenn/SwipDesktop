@@ -32,6 +32,12 @@
 
 `restart` 會關掉桌面上開著的程式，先存檔。
 
+## 外觀
+
+<img src="docs/images/looks.png" width="70%" alt="Kali、Ubuntu、Fedora 和 Arch 各自的外觀">
+
+剛裝好的是基本桌面。想換成圖中各發行版自己的外觀，請看 [extras/looks](extras/looks/README.zh-TW.md)。
+
 ## 使用
 
     swipdesktop start        啟動並打開網頁
@@ -104,6 +110,7 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
     config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
     share/            給桌面的附加設定：「傳送到」項目、預設程式、自動啟動
     tools/            build.sh，把 web/js 合併成 web/app.js
+    extras/looks/     選用的各發行版外觀
     completions/      bash 的 Tab 補全
     docs/             桌面環境的設定說明
     tests/            用無頭 Firefox 跑的測試

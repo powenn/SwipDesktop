@@ -11,7 +11,7 @@
     sudo apt install --no-install-recommends \
       xfce4 xfce4-terminal dbus xauth curl openssl \
       tigervnc-standalone-server tigervnc-tools websockify wmctrl qrencode \
-      fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode
+      fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode librsvg2-common
 
 `--no-install-recommends` 不能省。少了它，apt 會順便裝上登入畫面和 NetworkManager，容器的網路可能因此出問題。
 

@@ -34,6 +34,12 @@ To update:
 
 `restart` closes the programs open on the desktop, so save your work first.
 
+## Looks
+
+<img src="docs/images/looks.png" width="70%" alt="Kali, Ubuntu, Fedora and Arch with their own look">
+
+The desktop is plain after the installation. To give it the look of your distribution, as in the picture, see [extras/looks](extras/looks/README.md).
+
 ## Use
 
     swipdesktop start        start the desktop and open the page
@@ -102,6 +108,7 @@ After 10 seconds without touching the page, the picture is only updated once or 
     config/           XFCE settings for this desktop, separate from your normal ones
     share/            what the desktop gets on top: Send To entries, default programs, autostart
     tools/            build.sh, which packs web/js into web/app.js
+    extras/looks/     optional looks for each distribution
     completions/      tab completion for bash
     docs/             how the desktop is set up
     tests/            tests that use headless Firefox

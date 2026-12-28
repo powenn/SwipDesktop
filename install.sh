@@ -11,7 +11,7 @@ command -v systemd-run >/dev/null || { echo "This needs a system with systemd.";
 if command -v apt-get >/dev/null; then
   packages="xfce4 xfce4-terminal dbus xauth curl openssl procps
     tigervnc-standalone-server tigervnc-tools websockify wmctrl qrencode
-    fonts-noto-cjk fonts-cantarell fonts-firacode"
+    fonts-noto-cjk fonts-cantarell fonts-firacode librsvg2-common"
   sudo apt-get update -q
   if apt-cache show kali-themes-common >/dev/null 2>&1; then
     packages="$packages kali-themes-common"
