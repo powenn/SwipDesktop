@@ -4,13 +4,18 @@ from browser import Browser, check, finish, wait, watch
 
 # WebDriver only delivers one finger in headless Firefox, so touches are made in the page.
 TOUCH = """
-const [paths, steps, hold, gap] = arguments, pad = document.getElementById('pad');
+const [paths, steps, hold, gap, tapped] = arguments, pad = document.getElementById('pad');
 const fire = (type, id, [x, y], t) => {
   const e = new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true });
   Object.defineProperty(e, 'timeStamp', { value: t });
   pad.dispatchEvent(e);
 };
 let t = performance.now();
+if (tapped) {   // a tap first, lifted this many milliseconds before the touch
+  fire('pointerdown', 99, paths[0][0], t);
+  fire('pointerup', 99, paths[0][0], t += 35);
+  t += tapped;
+}
 paths.forEach((p, i) => fire('pointerdown', 100 + i, p[0], t));
 t += hold;
 for (let k = 1; k <= steps; k++) {
@@ -26,8 +31,8 @@ with Browser() as b:
     check('desktop takes the shape of the screen', wait(lambda: abs(b.state()['fw'] * b.state()['fit'] - b.js('return innerWidth')) < 3, 8), b.state())
     log, events = watch()
 
-    def touch(*paths, steps=12, hold=30, gap=16):
-        b.js(TOUCH, paths, steps, hold, gap)
+    def touch(*paths, steps=12, hold=30, gap=16, tapped=0):
+        b.js(TOUCH, paths, steps, hold, gap, tapped)
         return events()
 
     still = lambda x, y: [[x, y], [x, y]]
@@ -41,9 +46,12 @@ with Browser() as b:
         b.js(TOUCH, [still(200, 300)], 0, 30, 16)
         check('two taps double-click', (e := touch(still(200, 300), steps=0)) == click * 2, e)
         time.sleep(.4)
-        b.js(TOUCH, [still(200, 300)], 0, 30, 16)
+        # Both in one call: between two calls a slow browser can take longer than a double tap may
         x = b.state()['x']
-        check('tap and slide drags', (e := touch([[200, 300], [150, 300]])) == click * 2 and b.state()['x'] < x, e)
+        check('tap and slide drags', (e := touch([[200, 300], [150, 300]], tapped=150)) == click * 2 and b.state()['x'] < x, e)
+        time.sleep(.4)
+        check('a slide long after a tap only moves', (e := touch([[150, 300], [200, 300]], tapped=400)) == click, e)
+        time.sleep(.4)
         check('two-finger tap is a right click', (e := touch(still(200, 300), still(280, 300), steps=0)) == ['BD3', 'BU3'], e)
         e = touch([[200, 400], [200, 300]], [[280, 400], [280, 300]])
         check('swipe up scrolls down', set(e) == {'BD5', 'BU5'} and 6 <= len(e) <= 80, len(e))

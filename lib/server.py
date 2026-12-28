@@ -2,6 +2,7 @@
 """The web server: the page, the VNC connection, saved settings and file transfer.
 Usage: server.py <web dir> <config dir> <listen host:port> <VNC port> [cert key]"""
 import fcntl, hmac, json, multiprocessing, os, re, shutil, subprocess, sys, tempfile, time, urllib.parse
+sys.path.append(os.path.expanduser('~/.local/share/SwipDesktop'))   # install.sh puts websockify there if there is no package
 from websockify.websocketproxy import ProxyRequestHandler, WebSocketProxy
 
 SETTINGS_LIMIT = 64 * 1024

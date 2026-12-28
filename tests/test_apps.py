@@ -93,20 +93,43 @@ def rate(seconds=3):
     after = sent()
     return max([(after[k] - before[k]) / seconds for k in after if k in before] or [0])
 
+# Counts the pictures noVNC puts on the page. Bytes alone say more about how fast this browser draws.
+COUNT = """
+const script = document.createElement('script');
+script.textContent = `{
+  const draw = CanvasRenderingContext2D.prototype.drawImage;
+  document.body.dataset.pictures = 0;
+  CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+    if (this.canvas.isConnected) document.body.dataset.pictures++;
+    return draw.apply(this, a);
+  };
+}`;
+document.body.append(script);
+"""
+def speed(b, seconds):
+    """Pictures and bytes per second."""
+    now = lambda: b.js('return [performance.now() / 1000, +document.body.dataset.pictures]')
+    start, before = now()
+    data = rate(seconds)
+    end, after = now()
+    return round((after - before) / (end - start), 2), data
+
 def power(b):
+    b.js(COUNT)
     b.type('while :; do date +%N; sleep .04; done\n')
     time.sleep(2)
-    busy = rate()
+    busy, busy_data = speed(b, 3)
     check('rests after 10 seconds', wait(lambda: b.state()['resting'], 14))
     time.sleep(1)
-    calm = rate(5)
-    check('and gets much less picture data', 0 < calm < busy / 3, (busy, calm))
+    calm, calm_data = speed(b, 7)
+    # web/js/power.js waits 0.7 seconds between pictures, so at most 1.43 a second
+    check('and gets a picture only now and then', 0 < calm <= 1.6 and calm < busy / 1.5 and 0 < calm_data < busy_data, (busy, calm, busy_data, calm_data))
     b.js("document.getElementById('pad').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, clientX: 9, clientY: 9 }))")
-    again = rate()
-    check('a touch brings back full speed', not b.state()['resting'] and again > busy / 2, (busy, again))
+    again, _ = speed(b, 3)
+    check('a touch brings back full speed', not b.state()['resting'] and again > busy / 2 and again > calm * 1.5, (busy, calm, again))
     b.bar('Ctrl')
     b.type('c')
-    print(f'     {busy / 1024:.0f} KB/s in use, {calm / 1024:.0f} KB/s resting')
+    print(f'     in use {busy} pictures and {busy_data / 1024:.0f} KB a second, resting {calm} and {calm_data / 1024:.0f} KB')
 
 with Browser() as b:
     b.resize(450, 850)

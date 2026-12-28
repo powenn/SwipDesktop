@@ -26,6 +26,10 @@ press = lambda b, text: b.js("[...document.querySelectorAll('#sheet button')].fi
 names = lambda b: texts(b, '.item button:first-child')
 
 def windows(b):
+    # earlier tests leave their terminals open
+    for w in api('windows')[1]:
+        api('windows', {'id': w['id'], 'do': 'close'})
+    check('starts without windows', wait(lambda: api('windows')[1] == [], 10), api('windows'))
     b.menu('終端機')
     check('a terminal opens', wait(lambda: len(api('windows')[1]) == 1, 15), api('windows'))
     b.menu('檔案')

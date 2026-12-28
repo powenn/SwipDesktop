@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kali desktop in a phone browser. See README.md.
+# Linux desktop in a phone browser. See README.md.
 ROOT=$(dirname "$(dirname "$(readlink -f "$0")")")
 # tests/run.sh sets TEST_* to work on a desktop of its own
 C=${TEST_CONF:-$HOME/.config/SwipDesktop}; UNIT=${TEST_UNIT:-SwipDesktop}
@@ -21,10 +21,10 @@ start)
     done
     umask 077
     mkdir -p "$XF"
-    for f in "$ROOT"/config/xfconf/*.xml; do [ -e "$XF/${f##*/}" ] || cp "$f" "$XF/"; done
+    "$ROOT/lib/settings.sh" "$XF"
     tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$C/secret"
     date +%s > "$C/address"
-    tigervncpasswd -f < "$C/secret" > "$C/passwd"
+    "$(command -v tigervncpasswd || command -v vncpasswd)" -f < "$C/secret" > "$C/passwd"
     : > "$C/Xauthority"
     xauth -q -f "$C/Xauthority" add :$DPY . "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
     sudo systemctl reset-failed $UNIT 2>/dev/null

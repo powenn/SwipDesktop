@@ -17,7 +17,7 @@
 
 在 SwipTerm 的終端機裡執行。容器要有 systemd 和 sudo。
 
-目前用 Kali 測試，其他發行版還沒試過，要自行安裝對應的套件和主題。需要哪些東西寫在 [docs/desktop.zh-TW.md](docs/desktop.zh-TW.md)。
+在 Kali、Ubuntu 24.04、Fedora 45 和 Arch Linux ARM 上測試過。`install.sh` 應該也能用在 Debian，但還沒試過。其他發行版需要哪些東西，寫在 [docs/desktop.zh-TW.md](docs/desktop.zh-TW.md)。
 
     git clone https://github.com/powenn/SwipDesktop
     cd SwipDesktop
@@ -102,7 +102,7 @@ SwipTerm 自己的標題列和工具列沒辦法從網頁裡隱藏。
     web/              操作頁面；vendor/novnc 是 noVNC 1.6.0
     lib/              桌面啟動腳本和網頁伺服器，由 systemd 執行
     config/           網頁桌面專用的 XFCE 設定，和原本的桌面分開
-    share/            檔案管理員的「傳送到」項目
+    share/            給桌面的附加設定：「傳送到」項目、預設程式、自動啟動
     tools/            build.sh，把 web/js 合併成 web/app.js
     completions/      bash 的 Tab 補全
     docs/             桌面環境的設定說明

@@ -19,7 +19,7 @@ The interface is in English or Traditional Chinese. It follows the system langua
 
 Run this in the SwipTerm terminal. The container needs systemd and sudo.
 
-SwipDesktop is tested on Kali. Other distributions have not been tried, and there you will have to install the matching packages and a theme yourself. [docs/desktop.md](docs/desktop.md) lists what is needed.
+SwipDesktop is tested on Kali, Ubuntu 24.04, Fedora 45 and Arch Linux ARM. `install.sh` should also work on Debian, but that has not been tried. For other distributions [docs/desktop.md](docs/desktop.md) lists what is needed.
 
     git clone https://github.com/powenn/SwipDesktop
     cd SwipDesktop
@@ -100,7 +100,7 @@ After 10 seconds without touching the page, the picture is only updated once or 
     web/              the page; vendor/novnc is noVNC 1.6.0
     lib/              desktop startup script and web server, run by systemd
     config/           XFCE settings for this desktop, separate from your normal ones
-    share/            the Send To entry for the file manager
+    share/            what the desktop gets on top: Send To entries, default programs, autostart
     tools/            build.sh, which packs web/js into web/app.js
     completions/      tab completion for bash
     docs/             how the desktop is set up

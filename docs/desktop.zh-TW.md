@@ -4,13 +4,13 @@
 
 一般情況執行 `install.sh` 就好，不用看這份。想知道它做了什麼、想改桌面，或是要重建一個一樣的 Kali 容器時再看。
 
-以下都是在 SwipTerm 的 Kali 容器裡做的，其他發行版還沒試過。換成別的發行版時，套件名稱要自己對應，Kali 主題也可能要換成別的。
+以下都是在 SwipTerm 的 Kali 容器裡做的，Ubuntu、Fedora 和 Arch 不一樣的地方寫在後面幾節。
 
 ## 安裝的套件
 
     sudo apt install --no-install-recommends \
       xfce4 xfce4-terminal dbus xauth curl openssl \
-      tigervnc-standalone-server tigervnc-tools websockify devilspie2 \
+      tigervnc-standalone-server tigervnc-tools websockify wmctrl qrencode \
       fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode
 
 `--no-install-recommends` 不能省。少了它，apt 會順便裝上登入畫面和 NetworkManager，容器的網路可能因此出問題。
@@ -22,6 +22,39 @@
     sudo apt install --no-install-recommends ristretto atril tumbler
 
 `atril` 會帶進不少套件，總共約 360 MB。裝好後點檔案就會用它們打開。
+
+## Ubuntu
+
+套件都一樣，只是把 `kali-themes-common` 換成 `arc-theme adwaita-icon-theme`。
+
+Ubuntu 自己的 `firefox` 套件是 snap 版，在容器裡可能跑不起來。Mozilla 有提供一般的版本：
+
+    sudo install -d -m 0755 /etc/apt/keyrings
+    curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg | sudo tee /etc/apt/keyrings/packages.mozilla.org.asc >/dev/null
+    echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee /etc/apt/sources.list.d/mozilla.list
+    printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | sudo tee /etc/apt/preferences.d/mozilla
+    sudo apt update && sudo apt install --no-install-recommends firefox
+
+## Fedora
+
+    sudo dnf install --setopt=install_weak_deps=False \
+      xfce4-session xfce4-panel xfce4-settings xfce4-terminal xfce4-appfinder xfconf xfdesktop xfwm4 Thunar \
+      dbus-daemon xorg-x11-xauth curl openssl procps-ng \
+      /usr/bin/Xvnc /usr/bin/vncpasswd python3-websockify wmctrl qrencode \
+      google-noto-sans-cjk-vf-fonts abattis-cantarell-fonts fira-code-fonts arc-theme adwaita-icon-theme
+
+`install_weak_deps=False` 的作用和上面的 `--no-install-recommends` 一樣。要用瀏覽器的話，再裝 `firefox`。
+
+這裡沒有 Kali 主題，所以 `lib/settings.sh` 會改用 Arc-Dark、Adwaita 圖示和 XFCE 的桌布。沒有 Kali 主題的系統都是這樣處理。
+
+## Arch
+
+    sudo pacman -Syu --needed \
+      xfce4-session xfce4-panel xfce4-settings xfce4-terminal xfce4-appfinder xfconf xfdesktop xfwm4 thunar \
+      dbus xorg-xauth curl openssl procps-ng tigervnc python wmctrl qrencode \
+      noto-fonts-cjk cantarell-fonts ttf-fira-code adwaita-icon-theme gnome-themes-extra
+
+Arch 沒有 websockify 套件，所以 `install.sh` 會從 PyPI 下載固定的版本，檢查過後放在 `~/.local/share/SwipDesktop`。也沒有 Arc-Dark，桌面會改用 Adwaita-dark。要用瀏覽器的話，再裝 `firefox`。
 
 ## 啟動時發生的事
 
@@ -41,7 +74,7 @@ VNC 用 5911 埠，網頁用 6080 埠，都只有本機連得到。
     swipdesktop reset
     swipdesktop start
 
-預設值在專案的 `config/xfconf`。為了省 CPU，視窗的透明和陰影效果是關掉的。視窗一打開就放到最大，這條規則寫在 `config/devilspie2/maximize.lua`。
+預設值在專案的 `config/xfconf`。為了省 CPU，視窗的透明和陰影效果是關掉的。視窗一打開就放到最大，這條規則寫在 `lib/maximize.py`。
 
 選單裡的「終端機」「檔案」「Firefox」「所有程式」其實是送出 Super+1 到 Super+4。想換成別的程式，改 XFCE 的鍵盤快速鍵就行。
 

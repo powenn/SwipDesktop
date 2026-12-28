@@ -1,0 +1,5 @@
+# Fedora starts this with XFCE. It needs a login session, which there is none here, and shows an error.
+[Desktop Entry]
+Type=Application
+Name=XFCE PolKit
+Hidden=true

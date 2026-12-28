@@ -12,10 +12,10 @@ export TEST_CONF=$(mktemp -d /tmp/SwipDesktop-test.XXXXXX) TEST_UNIT=$unit \
 trap 'sudo systemctl stop $unit-share 2>/dev/null; sudo systemctl stop $unit 2>/dev/null; rm -rf "$TEST_CONF"' EXIT
 umask 077
 xf=$TEST_CONF/xdg/xfce4/xfconf/xfce-perchannel-xml
-mkdir -p "$xf" && cp "$root"/config/xfconf/*.xml "$xf/"
+mkdir -p "$xf" && "$root/lib/settings.sh" "$xf"
 tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 > "$TEST_CONF/secret"
 date +%s > "$TEST_CONF/address"
-tigervncpasswd -f < "$TEST_CONF/secret" > "$TEST_CONF/passwd"
+"$(command -v tigervncpasswd || command -v vncpasswd)" -f < "$TEST_CONF/secret" > "$TEST_CONF/passwd"
 : > "$TEST_CONF/Xauthority"
 xauth -q -f "$TEST_CONF/Xauthority" add :$TEST_SCREEN . "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 sudo systemd-run -q --collect --unit=$unit --uid="$(id -u)" --gid="$(id -g)" \
@@ -24,9 +24,13 @@ sudo systemd-run -q --collect --unit=$unit --uid="$(id -u)" --gid="$(id -g)" \
   -E TEST_CONF="$TEST_CONF" -E TEST_UNIT=$unit -E TEST_SCREEN=$TEST_SCREEN -E TEST_VNC=$TEST_VNC -E TEST_PORT=$TEST_PORT -E TEST_SHARE=$TEST_SHARE \
   -E XDG_RUNTIME_DIR=/run/$unit -E XAUTHORITY="$TEST_CONF/Xauthority" \
   "$root/lib/session.sh" "$root" "$TEST_CONF" $TEST_SCREEN $TEST_VNC $TEST_PORT 560x960 || exit 1
-# devilspie2 is the last thing session.sh starts
-for _ in $(seq 80); do systemctl status $unit --no-pager -n 0 2>/dev/null | grep -q "devilspie2 --folder" && break; sleep .5; done
-sleep 4
+# maximize.py is the last thing session.sh starts, but the panel can take longer
+for _ in $(seq 80); do
+  systemctl status $unit --no-pager -n 0 2>/dev/null | grep -q "python3 -I .*lib/maximize.py" &&
+    DISPLAY=:$TEST_SCREEN XAUTHORITY=$TEST_CONF/Xauthority wmctrl -lx 2>/dev/null | grep -q xfce4-panel && break
+  sleep .5
+done
+sleep 3
 
 export PYTHONDONTWRITEBYTECODE=1
 failed=0

@@ -1,4 +1,4 @@
-"""Drives a headless Firefox over Marionette. Needs firefox-esr and a running SwipDesktop."""
+"""Drives a headless Firefox over Marionette. Needs Firefox and a running SwipDesktop."""
 import base64, json, os, shutil, socket, subprocess, sys, tempfile, time
 import sources
 
@@ -54,7 +54,7 @@ class Browser:
         with open(self.profile + '/user.js', 'w') as f:
             f.write(f'user_pref("marionette.port", {MARIONETTE});\n')
         self.process = subprocess.Popen(
-            ['firefox-esr', '--headless', '--marionette', '--no-remote', '--profile', self.profile],
+            [shutil.which('firefox-esr') or 'firefox', '--headless', '--marionette', '--no-remote', '--profile', self.profile],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.count = 0
         try:

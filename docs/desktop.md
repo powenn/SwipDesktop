@@ -4,13 +4,13 @@ English | [繁體中文](desktop.zh-TW.md)
 
 Normally you just run `install.sh` and never need this page. It is here for when you want to know what the installer did, change the desktop, or rebuild the same Kali container.
 
-Everything below was done in a Kali container in SwipTerm. Other distributions have not been tried. On those you will have to find the matching package names yourself, and probably a different theme.
+Everything below was done in a Kali container in SwipTerm. What is different on Ubuntu, Fedora and Arch is in the sections below.
 
 ## Packages
 
     sudo apt install --no-install-recommends \
       xfce4 xfce4-terminal dbus xauth curl openssl \
-      tigervnc-standalone-server tigervnc-tools websockify devilspie2 \
+      tigervnc-standalone-server tigervnc-tools websockify wmctrl qrencode \
       fonts-noto-cjk kali-themes-common fonts-cantarell fonts-firacode
 
 Keep `--no-install-recommends`. Without it apt also installs a login screen and NetworkManager, which can break the container's network.
@@ -22,6 +22,39 @@ To view pictures and PDFs, add `ristretto` and `atril`, plus `tumbler` for thumb
     sudo apt install --no-install-recommends ristretto atril tumbler
 
 `atril` brings quite a few packages, about 360 MB in total. Clicking a file then opens it in the right one.
+
+## Ubuntu
+
+The packages are the same, with `arc-theme adwaita-icon-theme` in place of `kali-themes-common`.
+
+Ubuntu's own `firefox` package is a snap, which may not run in a container. Mozilla has a normal one:
+
+    sudo install -d -m 0755 /etc/apt/keyrings
+    curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg | sudo tee /etc/apt/keyrings/packages.mozilla.org.asc >/dev/null
+    echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee /etc/apt/sources.list.d/mozilla.list
+    printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' | sudo tee /etc/apt/preferences.d/mozilla
+    sudo apt update && sudo apt install --no-install-recommends firefox
+
+## Fedora
+
+    sudo dnf install --setopt=install_weak_deps=False \
+      xfce4-session xfce4-panel xfce4-settings xfce4-terminal xfce4-appfinder xfconf xfdesktop xfwm4 Thunar \
+      dbus-daemon xorg-x11-xauth curl openssl procps-ng \
+      /usr/bin/Xvnc /usr/bin/vncpasswd python3-websockify wmctrl qrencode \
+      google-noto-sans-cjk-vf-fonts abattis-cantarell-fonts fira-code-fonts arc-theme adwaita-icon-theme
+
+`install_weak_deps=False` does the same as `--no-install-recommends` above. For the browser, add `firefox`.
+
+The Kali theme does not exist here, so `lib/settings.sh` picks Arc-Dark, the Adwaita icons and an XFCE wallpaper. It does that on every system without the Kali theme.
+
+## Arch
+
+    sudo pacman -Syu --needed \
+      xfce4-session xfce4-panel xfce4-settings xfce4-terminal xfce4-appfinder xfconf xfdesktop xfwm4 thunar \
+      dbus xorg-xauth curl openssl procps-ng tigervnc python wmctrl qrencode \
+      noto-fonts-cjk cantarell-fonts ttf-fira-code adwaita-icon-theme gnome-themes-extra
+
+There is no package for websockify, so `install.sh` downloads a fixed version from PyPI, checks it and puts it in `~/.local/share/SwipDesktop`. There is none for Arc-Dark either, so the desktop uses Adwaita-dark. For the browser, add `firefox`.
 
 ## What happens at start
 
@@ -41,7 +74,7 @@ To go back to the original settings:
     swipdesktop reset
     swipdesktop start
 
-The originals are in `config/xfconf`. Transparency and window shadows are off to save CPU. Windows open maximized because of the rule in `config/devilspie2/maximize.lua`.
+The originals are in `config/xfconf`. Transparency and window shadows are off to save CPU. Windows open maximized because of the rule in `lib/maximize.py`.
 
 Terminal, Files, Firefox and All apps in the menu simply send Super+1 to Super+4. To open something else, change the keyboard shortcuts in XFCE.
 
